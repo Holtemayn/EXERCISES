@@ -152,18 +152,19 @@ export function createForecastCalendar(data) {
 
   function renderSummary() {
     const xgbTotal = days.reduce((total, day) => total + day.xgb, 0);
+    const hasSummerForecast = days.some(day => Object.prototype.hasOwnProperty.call(day, "summer_xgb"));
     const summerDays = days.filter(day => day.summer_xgb !== null && day.summer_xgb !== undefined);
     const summerTotal = summerDays.reduce((total, day) => total + day.summer_xgb, 0);
     const tftTotal = days.reduce((total, day) => total + day.tft, 0);
     const spread = mean(days.map(day => Math.max(...modelValues(day)) - Math.min(...modelValues(day))));
-    const xgb = data.models.xgb;
+    const xgb = {...data.models.xgb, label: "Hovedforecast-XGB", role: "Hovedforecast"};
     const summer = data.models.summer_xgb || {
       label: "Sommer-XGB", role: "Afventer næste forecastkørsel", latest_holdout_mae: 6638.0868
     };
-    const tft = data.models.tft;
+    const tft = {...data.models.tft, label: "TFT-alternativ", role: "Alternativt forecast"};
     byId("forecast-summary").innerHTML = `
       <article class="forecast-stat xgb"><span>${xgb.label}</span><strong>${currency.format(xgbTotal)}</strong><small>${xgb.role} · holdout MAE ${currency.format(xgb.latest_holdout_mae)}</small></article>
-      <article class="forecast-stat summer-xgb"><span>${summer.label}</span><strong>${summerDays.length ? currency.format(summerTotal) : "Uden for sæson"}</strong><small>${summer.role} · ${summerDays.length}/${days.length} dage · holdout MAE ${currency.format(summer.latest_holdout_mae)}</small></article>
+      <article class="forecast-stat summer-xgb"><span>${summer.label}</span><strong>${summerDays.length ? currency.format(summerTotal) : hasSummerForecast ? "Uden for sæson" : "Afventer næste kørsel"}</strong><small>${summer.role} · ${summerDays.length}/${days.length} dage · holdout MAE ${currency.format(summer.latest_holdout_mae)}</small></article>
       <article class="forecast-stat tft"><span>${tft.label}</span><strong>${currency.format(tftTotal)}</strong><small>${tft.role} · holdout MAE ${currency.format(tft.latest_holdout_mae)}</small></article>
       <article class="forecast-stat"><span>Gns. modelspænd pr. dag</span><strong>${currency.format(spread)}</strong><small>Afstand mellem laveste og højeste punktprognose</small></article>`;
   }
@@ -210,6 +211,7 @@ export function createForecastCalendar(data) {
 
   function renderDetail() {
     const day = days.find(value => value.date === selectedDate) || days[0];
+    const hasSummerForecast = Object.prototype.hasOwnProperty.call(day, "summer_xgb");
     const events = eventLabels(day);
     const available = [
       {label: "Hovedforecast-XGB", value: day.xgb},
@@ -221,7 +223,7 @@ export function createForecastCalendar(data) {
       <div class="forecast-detail-heading"><div><span>Valgt dag</span><h3>${fullDate.format(parseDate(day.date))}</h3></div><strong>Dag +${day.horizon}</strong></div>
       <div class="forecast-detail-grid">
         <div><span>Hovedforecast-XGB</span><strong>${currency.format(day.xgb)}</strong><small>Helårs-hovedforecast</small></div>
-        <div><span>Sommer-XGB</span><strong>${day.summer_xgb == null ? "Uden for sæson" : currency.format(day.summer_xgb)}</strong><small>15. april–15. september</small></div>
+        <div><span>Sommer-XGB</span><strong>${day.summer_xgb == null ? hasSummerForecast ? "Uden for sæson" : "Afventer næste kørsel" : currency.format(day.summer_xgb)}</strong><small>15. april–15. september</small></div>
         <div><span>TFT-alternativ</span><strong>${currency.format(day.tft)}</strong><small>Neuralt alternativ</small></div>
         <div><span>Modelspænd</span><strong>${spreadLabel(day)}</strong><small>${higher.label} ligger højest</small></div>
       </div>
