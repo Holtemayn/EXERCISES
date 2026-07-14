@@ -44,6 +44,10 @@ def test_forecast_runs_are_kept_as_separate_historical_batches(tmp_path) -> None
             "horizon": 1,
             "xgb": 12_000.0,
             "tft": 11_500.0,
+            "explanations": {
+                "xgb": {"method": "TreeSHAP", "baseline": 10_000.0},
+                "tft": {"method": "TFT variable selection"},
+            },
         }]
         _store_forecasts(warehouse.connection, {
             "generated_at": "2026-07-14T05:00:00+00:00",
@@ -65,6 +69,14 @@ def test_forecast_runs_are_kept_as_separate_historical_batches(tmp_path) -> None
     assert len(rows) == 4
     assert {row[1] for row in rows} == {1}
     assert {row[2] for row in rows} == {11_500.0, 11_900.0, 12_000.0, 12_400.0}
+
+    with Warehouse(tmp_path / "forecast-history.duckdb") as warehouse:
+        methods = warehouse.connection.execute("""
+            SELECT explanation->>'method'
+            FROM demand_forecast_daily
+            ORDER BY model_version
+        """).fetchall()
+    assert {row[0] for row in methods} == {"TreeSHAP", "TFT variable selection"}
 
 
 def test_forecast_guard_detects_the_copenhagen_run_date(tmp_path) -> None:

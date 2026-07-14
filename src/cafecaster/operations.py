@@ -116,13 +116,14 @@ def _store_forecasts(
         values = [(
             batch_id, day["date"], day[key], None, None,
             f"{model_id}:{key}", created_at, day["horizon"],
+            json.dumps((day.get("explanations") or {}).get(key)),
         ) for day in payload["days"]]
         connection.executemany(
             """INSERT OR REPLACE INTO demand_forecast_daily (
                 forecast_batch_id, target_date, predicted_net_sales,
                 prediction_lower, prediction_upper, model_version, created_at,
-                forecast_horizon
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                forecast_horizon, explanation
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             values,
         )
     xgb_batch_id = f"{stamp}-{model_id}-xgb"
@@ -333,7 +334,7 @@ def run_daily_pipeline(
                             "scripts/train_models.py og deploy modelbundlet; Railway "
                             "træner aldrig modeller."
                         )
-                    future, xgb_values, tft_values, metadata = predict_from_registry(
+                    future, xgb_values, tft_values, metadata, explanations = predict_from_registry(
                         warehouse.connection, model_dir
                     )
                     dayparts = predict_dayparts_from_registry(
@@ -341,7 +342,7 @@ def run_daily_pipeline(
                     )
                     payload = build_forecast_payload(
                         warehouse.connection, future, xgb_values, tft_values,
-                        model_metadata=metadata,
+                        model_metadata=metadata, explanations=explanations,
                     )
                     payload["dayparts"] = dayparts
                     write_forecast(forecast_path, payload)

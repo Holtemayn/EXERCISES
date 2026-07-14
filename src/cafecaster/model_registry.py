@@ -175,7 +175,98 @@ def train_model_registry(
         raise
 
 
-def _predict_tft(history, future, metadata: dict[str, Any], directory: Path) -> np.ndarray:
+def _feature_label(name: str) -> str:
+    labels = {
+        "trend_days": "langsigtet trend",
+        "recent_trend_ratio": "seneste salgstrend",
+        "weekday_trend_ratio_4v4": "ugedagens salgstrend",
+        "recent_median_28": "seneste 28 dages salg",
+        "temperature_mean": "temperatur",
+        "temperature_max": "temperatur",
+        "precipitation_sum": "regn",
+        "sunshine_hours": "sol",
+        "rainy_hours": "regntimer",
+        "wind_speed_mean": "vind",
+        "is_public_holiday": "helligdag",
+        "is_observance": "mærkedag",
+        "is_before_public_holiday": "dagen før helligdag",
+        "is_after_public_holiday": "dagen efter helligdag",
+        "is_winter_vacation": "vinterferie",
+        "is_easter_vacation": "påskeferie",
+        "is_summer_vacation": "sommerferie",
+        "is_autumn_vacation": "efterårsferie",
+        "is_christmas_vacation": "juleferie",
+        "is_vacation": "ferieperiode",
+        "time_idx": "langsigtet trend",
+        "annual_sin": "sæson",
+        "annual_cos": "sæson",
+        "weekday_sin": "ugedag",
+        "weekday_cos": "ugedag",
+        "y": "historisk salg",
+    }
+    if name in labels:
+        return labels[name]
+    if name.startswith("weekday_") and name.removeprefix("weekday_").isdigit():
+        weekdays = (
+            "mandagseffekt", "tirsdagseffekt", "onsdagseffekt",
+            "torsdagseffekt", "fredagseffekt", "lørdagseffekt", "søndagseffekt",
+        )
+        return weekdays[int(name.removeprefix("weekday_"))]
+    if name.startswith("annual_"):
+        return "sæson"
+    if name.startswith("lag_") or name.startswith("weekday_median_") or name.startswith("weekday_mean_"):
+        return "historisk salg for ugedagen"
+    return name.replace("_", " ")
+
+
+def _group_xgb_contributions(
+    names: list[str], values: np.ndarray, feature_values: np.ndarray
+) -> list[dict[str, Any]]:
+    grouped: dict[str, dict[str, Any]] = {}
+    for name, contribution, feature_value in zip(
+        names, values, feature_values, strict=True
+    ):
+        label = _feature_label(name)
+        item = grouped.setdefault(label, {
+            "feature": label, "contribution": 0.0, "source_features": [],
+        })
+        item["contribution"] += float(contribution)
+        item["source_features"].append({
+            "name": name,
+            "value": None if np.isnan(feature_value) else round(float(feature_value), 4),
+        })
+    ordered = sorted(
+        grouped.values(), key=lambda item: abs(item["contribution"]), reverse=True
+    )
+    for item in ordered:
+        item["contribution"] = round(item["contribution"], 2)
+        item["direction"] = "up" if item["contribution"] >= 0 else "down"
+    return ordered
+
+
+def _xgb_summary(contributions: list[dict[str, Any]]) -> str:
+    positive = [
+        item["feature"] for item in contributions
+        if item["contribution"] > 0
+    ][:3]
+    negative = [
+        item["feature"] for item in contributions
+        if item["contribution"] < 0
+    ][:2]
+    if positive:
+        summary = f"Højere forecast især på grund af {', '.join(positive)}."
+    elif negative:
+        summary = f"Lavere forecast især på grund af {', '.join(negative)}."
+    else:
+        summary = "Ingen enkelt feature flytter forecastet markant fra modellens basisniveau."
+    if positive and negative:
+        summary += f" Trækkes ned af {', '.join(negative)}."
+    return summary
+
+
+def _predict_tft(
+    history, future, metadata: dict[str, Any], directory: Path
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
     import pandas as pd
     import torch
     from pytorch_forecasting import TimeSeriesDataSet, TemporalFusionTransformer
@@ -207,11 +298,68 @@ def _predict_tft(history, future, metadata: dict[str, Any], directory: Path) -> 
     model = TemporalFusionTransformer.load_from_checkpoint(
         directory / "tft.ckpt", map_location="cpu"
     )
-    prediction = model.predict(loader, mode="prediction")
-    return np.maximum(0.0, np.asarray(prediction[0], dtype=float))
+    raw = model.predict(loader, mode="raw")
+    prediction = model.to_prediction(raw)
+    values = np.maximum(0.0, np.asarray(prediction[0], dtype=float))
+
+    explanations: list[dict[str, Any]] = []
+    try:
+        decoder_weights = np.asarray(raw["decoder_variables"][0, :, 0, :], dtype=float)
+        decoder_names = list(model.decoder_variables)
+        encoder_attention = np.asarray(raw["encoder_attention"][0], dtype=float)
+        encoder_dates = [value.date().isoformat() for value in training["ds"].iloc[-input_size:]]
+        for index, weights in enumerate(decoder_weights[:len(future)]):
+            grouped_variables: dict[str, dict[str, Any]] = {}
+            for name, weight in zip(decoder_names, weights, strict=True):
+                label = _feature_label(name)
+                item = grouped_variables.setdefault(label, {
+                    "label": label, "weight": 0.0, "source_features": [],
+                })
+                item["weight"] += float(weight)
+                item["source_features"].append(name)
+            variables = sorted(grouped_variables.values(),
+                key=lambda item: item["weight"], reverse=True,
+            )
+            for item in variables:
+                item["weight"] = round(item["weight"], 6)
+            attention = np.nanmean(encoder_attention[index], axis=0)
+            attention = np.nan_to_num(attention, nan=0.0)
+            if attention.sum() > 0:
+                attention = attention / attention.sum()
+            dates = encoder_dates[-len(attention):]
+            top_attention = sorted(({
+                "date": value_date, "weight": round(float(weight), 6),
+            } for value_date, weight in zip(dates, attention, strict=True)),
+                key=lambda item: item["weight"], reverse=True,
+            )[:5]
+            top_labels = []
+            for item in variables:
+                if item["label"] not in top_labels:
+                    top_labels.append(item["label"])
+                if len(top_labels) == 3:
+                    break
+            explanations.append({
+                "available": True,
+                "method": "TFT variable selection og temporal attention",
+                "summary": f"TFT lægger mest vægt på {', '.join(top_labels)}.",
+                "variable_selection": variables,
+                "attention": top_attention,
+            })
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        explanations = [{
+            "available": False,
+            "method": "TFT variable selection og temporal attention",
+            "summary": "TFT-forklaring kunne ikke udtrækkes for denne kørsel.",
+            "variable_selection": [], "attention": [],
+        } for _ in future]
+    return values, explanations
 
 
-def _predict_xgb(history, future, metadata: dict[str, Any], directory: Path) -> np.ndarray:
+def _predict_xgb(
+    history, future, metadata: dict[str, Any], directory: Path
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    import xgboost as xgb
+
     training_start = date.fromisoformat(metadata["training_start"])
     model = XGBDemandModel(
         4, weather=True, prediction_length=HORIZON_DAYS, n_jobs=4,
@@ -222,12 +370,30 @@ def _predict_xgb(history, future, metadata: dict[str, Any], directory: Path) -> 
     model.features.start_date = training_start
     model.origin = future[0].demand_date
     model.model.load_model(directory / "xgb.ubj")
-    return model.predict(tuple(future))
+    rows = tuple(future)
+    values = model.predict(rows)
+    origins = tuple(model.origin for _ in rows)
+    matrix = model.features.transform(rows, origins)
+    names = model.features.feature_names()
+    contributions = model.model.get_booster().predict(
+        xgb.DMatrix(matrix), pred_contribs=True,
+    )
+    explanations = []
+    for feature_values, shap_values in zip(matrix, contributions, strict=True):
+        grouped = _group_xgb_contributions(names, shap_values[:-1], feature_values)
+        explanations.append({
+            "available": True,
+            "method": "TreeSHAP",
+            "baseline": round(float(shap_values[-1]), 2),
+            "summary": _xgb_summary(grouped),
+            "contributions": grouped,
+        })
+    return values, explanations
 
 
 def predict_from_registry(
     connection: Any, registry: Path
-) -> tuple[list, np.ndarray, np.ndarray, dict[str, Any]]:
+) -> tuple[list, np.ndarray, np.ndarray, dict[str, Any], dict[str, list[dict[str, Any]]]]:
     metadata = load_current_model(registry)
     if metadata is None:
         raise FileNotFoundError("Ingen aktiv model i modelregistret")
@@ -239,9 +405,11 @@ def predict_from_registry(
         )
     directory = registry / metadata["model_directory"]
     # Keep native runtimes ordered consistently with training.
-    tft_values = _predict_tft(history, future, metadata, directory)
-    xgb_values = _predict_xgb(history, future, metadata, directory)
-    return future, xgb_values, tft_values, metadata
+    tft_values, tft_explanations = _predict_tft(history, future, metadata, directory)
+    xgb_values, xgb_explanations = _predict_xgb(history, future, metadata, directory)
+    return future, xgb_values, tft_values, metadata, {
+        "xgb": xgb_explanations, "tft": tft_explanations,
+    }
 
 
 def predict_dayparts_from_registry(

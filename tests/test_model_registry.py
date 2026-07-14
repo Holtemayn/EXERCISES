@@ -3,7 +3,15 @@ import json
 
 import pytest
 
-from cafecaster.model_registry import load_current_model, model_needs_retraining
+import numpy as np
+
+from cafecaster.model_registry import (
+    _feature_label,
+    _group_xgb_contributions,
+    _xgb_summary,
+    load_current_model,
+    model_needs_retraining,
+)
 from cafecaster.operations import exclusive_pipeline_lock, runtime_paths
 
 
@@ -43,3 +51,21 @@ def test_pipeline_lock_rejects_overlap(tmp_path) -> None:
         with pytest.raises(RuntimeError, match="allerede"):
             with exclusive_pipeline_lock(database):
                 pass
+
+
+def test_xgb_shap_features_are_grouped_into_readable_reasons() -> None:
+    contributions = _group_xgb_contributions(
+        ["sunshine_hours", "weekday_2", "annual_sin_1", "annual_cos_1"],
+        np.asarray([1200.0, 800.0, -250.0, -150.0]),
+        np.asarray([10.0, 1.0, 0.4, -0.9]),
+    )
+
+    assert [item["feature"] for item in contributions] == [
+        "sol", "onsdagseffekt", "sæson",
+    ]
+    assert contributions[-1]["contribution"] == -400.0
+    assert _xgb_summary(contributions) == (
+        "Højere forecast især på grund af sol, onsdagseffekt. "
+        "Trækkes ned af sæson."
+    )
+    assert _feature_label("weekday_trend_ratio_4v4") == "ugedagens salgstrend"

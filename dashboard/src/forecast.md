@@ -49,7 +49,7 @@ toc: false
 
 <section class="forecast-note" aria-labelledby="forecast-method-title">
   <h3 id="forecast-method-title">Sådan skal forecastet læses</h3>
-  <p>Begge modeller bruger det seneste Open-Meteo-vejr, kalender, ferieperioder og historisk cafétrend. Registrerede eventdage vises som baselineprognoser: en særlig eventeffekt er ikke automatisk lagt oveni. Forskellen mellem modellerne er modelusikkerhed, ikke et statistisk konfidensinterval.</p>
+  <p>Begge modeller bruger det seneste Open-Meteo-vejr, kalender, ferieperioder og historisk cafétrend. XGBoost-forklaringen viser eksakte TreeSHAP-bidrag i kroner omkring modellens basisniveau. TFT-vægtene viser, hvilke variable og historiske dage netværket fokuserer på; de viser relevans, men ikke en kausal effekt eller retning. Registrerede eventdage vises som baselineprognoser: en særlig eventeffekt er ikke automatisk lagt oveni. Forskellen mellem modellerne er modelusikkerhed, ikke et statistisk konfidensinterval.</p>
 </section>
 
 ```js

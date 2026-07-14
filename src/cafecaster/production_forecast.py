@@ -321,6 +321,7 @@ def build_forecast_payload(
     tft_values: np.ndarray,
     *,
     model_metadata: dict[str, Any],
+    explanations: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     if not (len(future) == len(xgb_values) == len(tft_values)):
         raise ValueError("Forecastmodellerne returnerede forskellige antal dage")
@@ -333,7 +334,12 @@ def build_forecast_payload(
     ).fetchone()[0]
     generated_at = datetime.now(timezone.utc)
     days = []
-    for row, xgb_value, tft_value in zip(future, xgb_values, tft_values, strict=True):
+    explanations = explanations or {}
+    xgb_explanations = explanations.get("xgb", [])
+    tft_explanations = explanations.get("tft", [])
+    for index, (row, xgb_value, tft_value) in enumerate(
+        zip(future, xgb_values, tft_values, strict=True)
+    ):
         events = event_metadata.get(row.demand_date, {})
         days.append({
             "date": row.demand_date.isoformat(),
@@ -349,6 +355,10 @@ def build_forecast_payload(
             "is_vacation": _vacation(row.demand_date),
             "calendar_events": events.get("calendar"),
             "business_events": events.get("business"),
+            "explanations": {
+                "xgb": xgb_explanations[index] if index < len(xgb_explanations) else None,
+                "tft": tft_explanations[index] if index < len(tft_explanations) else None,
+            },
         })
     return {
         "signature": forecast_signature(connection, model_metadata["model_id"]),

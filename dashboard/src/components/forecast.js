@@ -35,6 +35,37 @@ function differenceLabel(day) {
   return `${currency.format(absolute)} · ${percent.format(midpoint ? absolute / midpoint : 0)}`;
 }
 
+function renderXgbExplanation(explanation) {
+  if (!explanation?.available) {
+    return `<article class="forecast-explanation xgb"><h4>XGBoost · TreeSHAP</h4><p>Forklaring afventer næste forecastkørsel.</p></article>`;
+  }
+  const contributions = (explanation.contributions || []).slice(0, 6).map(item => `
+    <li><span>${escapeHtml(item.feature)}</span><strong class="${item.direction}">${item.contribution >= 0 ? "+" : ""}${currency.format(item.contribution)}</strong></li>`).join("");
+  return `<article class="forecast-explanation xgb">
+    <h4>XGBoost · TreeSHAP</h4>
+    <p>${escapeHtml(explanation.summary)}</p>
+    <ul>${contributions}</ul>
+    <small>Basisniveau ${currency.format(explanation.baseline)}. Bidragene viser, hvor meget hver feature flytter dagens prognose.</small>
+  </article>`;
+}
+
+function renderTftExplanation(explanation) {
+  if (!explanation?.available) {
+    return `<article class="forecast-explanation tft"><h4>TFT · Variable selection</h4><p>Forklaring afventer næste forecastkørsel.</p></article>`;
+  }
+  const variables = (explanation.variable_selection || []).slice(0, 6).map(item => `
+    <li><span>${escapeHtml(item.label)}</span><strong>${percent.format(item.weight)}</strong></li>`).join("");
+  const attention = (explanation.attention || []).slice(0, 3).map(item =>
+    `${dayMonth.format(parseDate(item.date))} (${percent.format(item.weight)})`
+  ).join(" · ");
+  return `<article class="forecast-explanation tft">
+    <h4>TFT · Variable selection og attention</h4>
+    <p>${escapeHtml(explanation.summary)}</p>
+    <ul>${variables}</ul>
+    <small>${attention ? `Historiske dage med størst attention: ${escapeHtml(attention)}.` : "Ingen temporal attention tilgængelig."} Vægte er relevans, ikke positive eller negative kronebidrag.</small>
+  </article>`;
+}
+
 function historyMetric(data, horizon) {
   return data.history?.metrics?.[String(horizon)] || {};
 }
@@ -176,6 +207,10 @@ export function createForecastCalendar(data) {
         <div><span>TFT</span><strong>${currency.format(day.tft)}</strong><small>Challenger</small></div>
         <div><span>Modelspænd</span><strong>${differenceLabel(day)}</strong><small>${higher} ligger højest</small></div>
         <div><span>Vejrudsigt</span><strong>${weatherLabel(day)}</strong><small>${day.is_vacation ? "Ferieperiode" : "Normal kalenderdag"}</small></div>
+      </div>
+      <div class="forecast-explanations">
+        ${renderXgbExplanation(day.explanations?.xgb)}
+        ${renderTftExplanation(day.explanations?.tft)}
       </div>
       ${events.length ? `<div class="forecast-event-warning"><strong>Eventmarkering:</strong> ${escapeHtml(events.join(" · "))}. Tallene er baselineprognoser uden særskilt eventløft.</div>` : ""}`;
   }
