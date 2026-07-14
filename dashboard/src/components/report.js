@@ -233,7 +233,13 @@ export function createReport(raw, mode, options = {}) {
   function verticalChart(container, rows, options) {
     const width = widthOf(container);
     const height = width < 520 ? 260 : 320;
-    const margin = {top: 18, right: 12, bottom: 48, left: width < 520 ? 45 : 66};
+    const hasSubLabels = rows.some(row => row.subLabel);
+    const margin = {
+      top: 18,
+      right: 12,
+      bottom: hasSubLabels ? 64 : 48,
+      left: width < 520 ? 45 : 66
+    };
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
     const max = Math.max(...rows.map(row => Math.max(0, row.revenue)), 1);
@@ -265,7 +271,10 @@ export function createReport(raw, mode, options = {}) {
       if (row.selectable) activate(group, () => options.onSelect(selected ? null : row.key));
       svg.append(group);
       if (index % options.labelEvery(width) === 0 || index === rows.length - 1) {
-        appendText(svg, row.label, x + barWidth / 2, height - 19, {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
+        appendText(svg, row.label, x + barWidth / 2, height - (hasSubLabels ? 34 : 19), {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
+        if (row.subLabel) {
+          appendText(svg, row.subLabel, x + barWidth / 2, height - 19, {"text-anchor": "middle", fill: colors.muted, class: "axis-label daypart-range-label"});
+        }
       }
     });
     appendText(svg, options.axis, margin.left + innerWidth / 2, height - 1, {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
@@ -642,7 +651,9 @@ export function createReport(raw, mode, options = {}) {
       onSelect: value => { selectedTime = value === null ? null : {type: "hour", value}; render(); }
     });
     const partRows = dayparts.map(part => ({
-      key: part.key, label: part.label, longLabel: `${part.label}, ${part.range}`, selectable: (aggregated.parts.get(part.key)?.revenue || 0) !== 0,
+      key: part.key, label: part.label, subLabel: part.range,
+      longLabel: `${part.label}, ${part.range}`,
+      selectable: (aggregated.parts.get(part.key)?.revenue || 0) !== 0,
       ...(aggregated.parts.get(part.key) || {revenue: 0, units: 0})
     }));
     verticalChart(byId("daypart-chart"), partRows, {

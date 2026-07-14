@@ -46,6 +46,7 @@ h2, h3, p { margin: 0; }
 .chart { width: 100%; min-width: 0; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--sans-serif); }
 .axis-label, .value-label { font-size: 11px; }
+.daypart-range-label { font-size: 10px; }
 .category-label { font-size: 12px; }
 .selectable-bar { cursor: pointer; transition: opacity 120ms ease; }
 .selectable-bar:hover { opacity: 0.76; }
