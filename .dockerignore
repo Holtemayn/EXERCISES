@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+/data
+artifacts
+lightning_logs
+dashboard/dist
+dashboard/node_modules
+dashboard/src/.observablehq
+__pycache__
+.pytest_cache
+*.pyc

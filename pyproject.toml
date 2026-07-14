@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cafecaster"
+version = "0.1.0"
+description = "OnlinePOS ingestion and forecasting data foundation"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "duckdb>=1.1,<2",
+]
+
+[project.optional-dependencies]
+forecast = [
+  "numpy>=2,<3",
+  "scikit-learn>=1.7,<2",
+  "xgboost>=3,<4",
+]
+article-models = [
+  "numpy>=2,<3",
+  "pandas>=2.3,<3",
+  "statsmodels>=0.14,<0.15",
+  "prophet>=1.1,<2",
+  "transformers>=4.57,<5",
+  "accelerate>=1.10,<2",
+  "pytorch-forecasting>=1.5,<2",
+  "torch==2.9.1",
+]
+production = [
+  "numpy>=2,<3",
+  "pandas>=2.3,<3",
+  "scikit-learn>=1.7,<2",
+  "xgboost>=3,<4",
+  "pytorch-forecasting>=1.5,<2",
+  "torch==2.9.1",
+]
+dev = [
+  "pytest>=8,<9",
+  "numpy>=2,<3",
+  "scikit-learn>=1.7,<2",
+  "xgboost>=3,<4",
+]
+
+[project.scripts]
+cafecaster = "cafecaster.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

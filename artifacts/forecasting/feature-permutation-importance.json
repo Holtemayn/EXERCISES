@@ -1,0 +1,360 @@
+{
+  "method": "12 random time-ordered origins; 730-day training; 30 within-fold permutations",
+  "weather_source": "observed_oracle",
+  "baseline_mae": 5773.4182297120415,
+  "observations": 191,
+  "features": [
+    {
+      "feature": "sunshine_hours",
+      "permutation_mae_delta_mean": 1698.4522331308629,
+      "permutation_mae_delta_p10": 1416.4593148723834,
+      "permutation_mae_delta_p90": 1994.131207307347,
+      "gain_mean": 60218530304.0,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "lag_364",
+      "permutation_mae_delta_mean": 281.98836030213823,
+      "permutation_mae_delta_p10": 156.27578819330765,
+      "permutation_mae_delta_p90": 388.9239662242319,
+      "gain_mean": 6551240053.333333,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "temperature_max",
+      "permutation_mae_delta_mean": 257.3714219533979,
+      "permutation_mae_delta_p10": 177.0033180526013,
+      "permutation_mae_delta_p90": 346.48339608556944,
+      "gain_mean": 12914217429.333334,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "precipitation_sum",
+      "permutation_mae_delta_mean": 225.3218720651997,
+      "permutation_mae_delta_p10": 69.06142797979301,
+      "permutation_mae_delta_p90": 334.4863022230857,
+      "gain_mean": 9210113109.333334,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "weekday_0",
+      "permutation_mae_delta_mean": 222.20668377781445,
+      "permutation_mae_delta_p10": 158.34959771760415,
+      "permutation_mae_delta_p90": 280.6784493619119,
+      "gain_mean": 3658317578.6666665,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "weekday_5",
+      "permutation_mae_delta_mean": 140.1052848528854,
+      "permutation_mae_delta_p10": 29.93217267261125,
+      "permutation_mae_delta_p90": 278.03479368455504,
+      "gain_mean": 5586351594.666667,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "weekday_4",
+      "permutation_mae_delta_mean": 82.91478607657085,
+      "permutation_mae_delta_p10": 42.791506462697,
+      "permutation_mae_delta_p90": 138.83284726767107,
+      "gain_mean": 2281393194.6666665,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "wind_speed_mean",
+      "permutation_mae_delta_mean": 71.15764231907197,
+      "permutation_mae_delta_p10": 16.545926803829396,
+      "permutation_mae_delta_p90": 154.53696182714265,
+      "gain_mean": 3759945002.6666665,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "weekday_6",
+      "permutation_mae_delta_mean": 54.079388313972714,
+      "permutation_mae_delta_p10": 17.086321079434313,
+      "permutation_mae_delta_p90": 85.93075316999412,
+      "gain_mean": 1474524085.3333333,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "is_public_holiday",
+      "permutation_mae_delta_mean": 33.264584015052606,
+      "permutation_mae_delta_p10": 2.486425269961001,
+      "permutation_mae_delta_p90": 52.190793725458576,
+      "gain_mean": 1314022045.3333333,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "annual_cos_1",
+      "permutation_mae_delta_mean": 29.477432196226253,
+      "permutation_mae_delta_p10": 4.540830067899333,
+      "permutation_mae_delta_p90": 61.52822261534731,
+      "gain_mean": 6131508224.0,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "lag_28",
+      "permutation_mae_delta_mean": 28.01922485138542,
+      "permutation_mae_delta_p10": 4.909357207133417,
+      "permutation_mae_delta_p90": 58.50064269060777,
+      "gain_mean": 1986069173.3333333,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "weekday_1",
+      "permutation_mae_delta_mean": 19.226500422666412,
+      "permutation_mae_delta_p10": -1.5900942817398547,
+      "permutation_mae_delta_p90": 40.64862882444449,
+      "gain_mean": 842693194.6666666,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "lag_14",
+      "permutation_mae_delta_mean": 11.510344864610973,
+      "permutation_mae_delta_p10": -11.266450476521547,
+      "permutation_mae_delta_p90": 37.52439013416279,
+      "gain_mean": 4870411104.0,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "is_month_end",
+      "permutation_mae_delta_mean": 2.8617494273562745,
+      "permutation_mae_delta_p10": -5.874042866492346,
+      "permutation_mae_delta_p90": 13.04213739365223,
+      "gain_mean": 833160554.6666666,
+      "folds_with_gain": 10
+    },
+    {
+      "feature": "annual_sin_3",
+      "permutation_mae_delta_mean": 2.6333699586878536,
+      "permutation_mae_delta_p10": -10.12327337614497,
+      "permutation_mae_delta_p90": 19.18748645083552,
+      "gain_mean": 2522370250.6666665,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "weekday_mean_4",
+      "permutation_mae_delta_mean": 1.6146235036269294,
+      "permutation_mae_delta_p10": -11.939845130480442,
+      "permutation_mae_delta_p90": 17.836915085079,
+      "gain_mean": 37073681536.0,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "is_summer_vacation",
+      "permutation_mae_delta_mean": 0.9927574171031666,
+      "permutation_mae_delta_p10": 0.8118250981679012,
+      "permutation_mae_delta_p90": 1.6515011452877848,
+      "gain_mean": 1075229237.3333333,
+      "folds_with_gain": 9
+    },
+    {
+      "feature": "is_month_start",
+      "permutation_mae_delta_mean": 0.8328309064138011,
+      "permutation_mae_delta_p10": -0.37546016033975305,
+      "permutation_mae_delta_p90": 2.221919993455686,
+      "gain_mean": 1319118208.0,
+      "folds_with_gain": 10
+    },
+    {
+      "feature": "trend_days",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 5362117909.333333,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "is_winter_vacation",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 43118832.0,
+      "folds_with_gain": 1
+    },
+    {
+      "feature": "is_autumn_vacation",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 23046074.666666668,
+      "folds_with_gain": 1
+    },
+    {
+      "feature": "is_christmas_vacation",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 520224512.0,
+      "folds_with_gain": 6
+    },
+    {
+      "feature": "horizon",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 75625.30208333333,
+      "folds_with_gain": 2
+    },
+    {
+      "feature": "lag_1",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 0.0,
+      "folds_with_gain": 0
+    },
+    {
+      "feature": "lag_2",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 8504186.666666666,
+      "folds_with_gain": 1
+    },
+    {
+      "feature": "recent_median_28",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 1521765407.6666667,
+      "folds_with_gain": 11
+    },
+    {
+      "feature": "recent_trend_ratio",
+      "permutation_mae_delta_mean": 0.0,
+      "permutation_mae_delta_p10": 0.0,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 1771874320.0,
+      "folds_with_gain": 11
+    },
+    {
+      "feature": "is_easter_vacation",
+      "permutation_mae_delta_mean": -0.08082869764390731,
+      "permutation_mae_delta_p10": -0.6062152323293049,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 502698930.6666667,
+      "folds_with_gain": 9
+    },
+    {
+      "feature": "is_observance",
+      "permutation_mae_delta_mean": -0.503005699170717,
+      "permutation_mae_delta_p10": -9.0029174165571,
+      "permutation_mae_delta_p90": 12.444121196007748,
+      "gain_mean": 1141788984.0,
+      "folds_with_gain": 11
+    },
+    {
+      "feature": "weekday_3",
+      "permutation_mae_delta_mean": -0.6579623929699058,
+      "permutation_mae_delta_p10": -10.468995930137497,
+      "permutation_mae_delta_p90": 7.122036567408759,
+      "gain_mean": 590913058.6666666,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "is_after_public_holiday",
+      "permutation_mae_delta_mean": -1.4262540221419537,
+      "permutation_mae_delta_p10": -3.273374100130877,
+      "permutation_mae_delta_p90": 0.0,
+      "gain_mean": 749436725.3333334,
+      "folds_with_gain": 7
+    },
+    {
+      "feature": "weekday_2",
+      "permutation_mae_delta_mean": -2.2054399473711177,
+      "permutation_mae_delta_p10": -3.1130481020936713,
+      "permutation_mae_delta_p90": -1.2234753354056005,
+      "gain_mean": 209863196.5,
+      "folds_with_gain": 10
+    },
+    {
+      "feature": "is_before_public_holiday",
+      "permutation_mae_delta_mean": -2.704180982765744,
+      "permutation_mae_delta_p10": -4.428437909030798,
+      "permutation_mae_delta_p90": -0.7183511943712801,
+      "gain_mean": 632808010.6666666,
+      "folds_with_gain": 9
+    },
+    {
+      "feature": "annual_sin_2",
+      "permutation_mae_delta_mean": -3.0685725280866487,
+      "permutation_mae_delta_p10": -8.358632250082064,
+      "permutation_mae_delta_p90": 4.569304339823523,
+      "gain_mean": 1641611061.3333333,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "lag_35",
+      "permutation_mae_delta_mean": -4.12877842768321,
+      "permutation_mae_delta_p10": -27.662510123527408,
+      "permutation_mae_delta_p90": 27.59394183573304,
+      "gain_mean": 2316321584.0,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "annual_cos_2",
+      "permutation_mae_delta_mean": -6.967637564081572,
+      "permutation_mae_delta_p10": -19.228934779941028,
+      "permutation_mae_delta_p90": 4.626216909359394,
+      "gain_mean": 2025557258.6666667,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "annual_sin_4",
+      "permutation_mae_delta_mean": -8.206102850949508,
+      "permutation_mae_delta_p10": -28.668702450099225,
+      "permutation_mae_delta_p90": 10.31487023478303,
+      "gain_mean": 2339796245.3333335,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "weekday_mean_8",
+      "permutation_mae_delta_mean": -12.387121383480402,
+      "permutation_mae_delta_p10": -30.858772701243286,
+      "permutation_mae_delta_p90": 5.77492668112009,
+      "gain_mean": 6833771242.666667,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "lag_7",
+      "permutation_mae_delta_mean": -15.117067721967821,
+      "permutation_mae_delta_p10": -20.862007730694405,
+      "permutation_mae_delta_p90": -9.610157681609962,
+      "gain_mean": 1092655205.3333333,
+      "folds_with_gain": 9
+    },
+    {
+      "feature": "annual_cos_3",
+      "permutation_mae_delta_mean": -15.66256738792493,
+      "permutation_mae_delta_p10": -48.55561937581824,
+      "permutation_mae_delta_p90": 24.171725642179904,
+      "gain_mean": 2341348234.6666665,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "annual_cos_4",
+      "permutation_mae_delta_mean": -15.738823032558745,
+      "permutation_mae_delta_p10": -40.19045367719191,
+      "permutation_mae_delta_p90": 4.358867657885643,
+      "gain_mean": 2332831152.0,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "annual_sin_1",
+      "permutation_mae_delta_mean": -26.97086097703956,
+      "permutation_mae_delta_p10": -68.16476535912943,
+      "permutation_mae_delta_p90": 21.878366573953116,
+      "gain_mean": 7858717013.333333,
+      "folds_with_gain": 12
+    },
+    {
+      "feature": "lag_21",
+      "permutation_mae_delta_mean": -39.71276069957982,
+      "permutation_mae_delta_p10": -83.41736138948008,
+      "permutation_mae_delta_p90": 13.579817275442306,
+      "gain_mean": 3610180010.6666665,
+      "folds_with_gain": 12
+    }
+  ]
+}

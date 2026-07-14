@@ -1,0 +1,16 @@
+{
+  "signature": "ci-fixture",
+  "model_version": "ci-fixture",
+  "generated_at": "2026-01-01T00:00:00+00:00",
+  "weather_run_at": "2026-01-01T00:00:00+00:00",
+  "training_through": "2025-12-31",
+  "forecast_from": "2026-01-01",
+  "forecast_through": "2026-01-01",
+  "training_window_days": 730,
+  "weather_source": "fixture",
+  "models": {
+    "xgb": {"label": "XGBoost", "role": "Produktionskandidat", "latest_holdout_mae": 0, "latest_holdout_wape": 0},
+    "tft": {"label": "TFT", "role": "Challenger", "latest_holdout_mae": 0, "latest_holdout_wape": 0}
+  },
+  "days": []
+}

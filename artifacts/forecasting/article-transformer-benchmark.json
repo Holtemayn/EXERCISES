@@ -1,0 +1,788 @@
+{
+  "design": {
+    "origins": [
+      "2026-05-22",
+      "2026-06-07",
+      "2026-06-23"
+    ],
+    "horizon_days": 16,
+    "training_window_days": 730,
+    "neural_max_steps": 100,
+    "weather_source": "observed_oracle",
+    "missing_training_days": "weekday-median imputation; never scored"
+  },
+  "summary": [
+    {
+      "model": "informer",
+      "observations": 47,
+      "wape": 0.20381479500136396,
+      "mae": 10084.090709773935,
+      "bias": 0.05629518190420137,
+      "staffing_hours_mae": 16.806817849623226
+    },
+    {
+      "model": "autoformer",
+      "observations": 47,
+      "wape": 0.20581523910408062,
+      "mae": 10183.066153590426,
+      "bias": -0.019662352863847803,
+      "staffing_hours_mae": 16.97177692265071
+    }
+  ],
+  "failures": [],
+  "predictions": [
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-22",
+      "actual": 44382.8,
+      "predicted": 50904.2265625
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-23",
+      "actual": 67383.05,
+      "predicted": 53801.4921875
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-24",
+      "actual": 68322.55,
+      "predicted": 45731.92578125
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-25",
+      "actual": 64378.5,
+      "predicted": 47189.98828125
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-26",
+      "actual": 51229.1,
+      "predicted": 41221.3359375
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-27",
+      "actual": 49190.0,
+      "predicted": 45978.7109375
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-28",
+      "actual": 63838.5,
+      "predicted": 55070.21875
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-29",
+      "actual": 69080.08,
+      "predicted": 55344.0078125
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-30",
+      "actual": 56852.05,
+      "predicted": 58731.2109375
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-31",
+      "actual": 42492.1,
+      "predicted": 44826.6171875
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-01",
+      "actual": 36707.9,
+      "predicted": 36574.1328125
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-02",
+      "actual": 62146.85,
+      "predicted": 41912.5234375
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-03",
+      "actual": 33683.18,
+      "predicted": 29167.984375
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-04",
+      "actual": 34098.25,
+      "predicted": 41325.9765625
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-05",
+      "actual": 57381.98,
+      "predicted": 55718.60546875
+    },
+    {
+      "model": "autoformer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-06",
+      "actual": 75398.95,
+      "predicted": 55089.5859375
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-22",
+      "actual": 44382.8,
+      "predicted": 54916.1953125
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-23",
+      "actual": 67383.05,
+      "predicted": 57180.88671875
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-24",
+      "actual": 68322.55,
+      "predicted": 50483.4453125
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-25",
+      "actual": 64378.5,
+      "predicted": 42769.20703125
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-26",
+      "actual": 51229.1,
+      "predicted": 51551.00390625
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-27",
+      "actual": 49190.0,
+      "predicted": 45261.75
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-28",
+      "actual": 63838.5,
+      "predicted": 58013.60546875
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-29",
+      "actual": 69080.08,
+      "predicted": 62473.3671875
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-30",
+      "actual": 56852.05,
+      "predicted": 56317.7734375
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-31",
+      "actual": 42492.1,
+      "predicted": 55272.3046875
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-01",
+      "actual": 36707.9,
+      "predicted": 41506.92578125
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-02",
+      "actual": 62146.85,
+      "predicted": 47488.0546875
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-03",
+      "actual": 33683.18,
+      "predicted": 36170.4609375
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-04",
+      "actual": 34098.25,
+      "predicted": 42978.4296875
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-05",
+      "actual": 57381.98,
+      "predicted": 48344.234375
+    },
+    {
+      "model": "informer",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-06",
+      "actual": 75398.95,
+      "predicted": 59997.7578125
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-07",
+      "actual": 36709.15,
+      "predicted": 41508.73046875
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-08",
+      "actual": 52122.0,
+      "predicted": 42988.10546875
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-09",
+      "actual": 29323.13,
+      "predicted": 26637.62109375
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-10",
+      "actual": 47738.12,
+      "predicted": 49703.26953125
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-11",
+      "actual": 38593.18,
+      "predicted": 46385.671875
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-12",
+      "actual": 45921.68,
+      "predicted": 51460.484375
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-13",
+      "actual": 27249.43,
+      "predicted": 45896.48046875
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-14",
+      "actual": 32806.83,
+      "predicted": 44887.4140625
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-15",
+      "actual": 29588.9,
+      "predicted": 48362.54296875
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-16",
+      "actual": 40835.15,
+      "predicted": 26686.66796875
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-17",
+      "actual": 40616.8,
+      "predicted": 40391.84375
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-18",
+      "actual": 69826.5,
+      "predicted": 54559.33203125
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-19",
+      "actual": 75718.3,
+      "predicted": 57787.75
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-20",
+      "actual": 50043.63,
+      "predicted": 59577.84375
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-21",
+      "actual": 56918.75,
+      "predicted": 65900.3125
+    },
+    {
+      "model": "autoformer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-22",
+      "actual": 60869.5,
+      "predicted": 44837.31640625
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-07",
+      "actual": 36709.15,
+      "predicted": 55704.17578125
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-08",
+      "actual": 52122.0,
+      "predicted": 56800.2421875
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-09",
+      "actual": 29323.13,
+      "predicted": 33740.16796875
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-10",
+      "actual": 47738.12,
+      "predicted": 46899.1953125
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-11",
+      "actual": 38593.18,
+      "predicted": 60328.5703125
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-12",
+      "actual": 45921.68,
+      "predicted": 58493.88671875
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-13",
+      "actual": 27249.43,
+      "predicted": 57564.3828125
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-14",
+      "actual": 32806.83,
+      "predicted": 54830.10546875
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-15",
+      "actual": 29588.9,
+      "predicted": 46632.94140625
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-16",
+      "actual": 40835.15,
+      "predicted": 38083.1875
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-17",
+      "actual": 40616.8,
+      "predicted": 43120.34375
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-18",
+      "actual": 69826.5,
+      "predicted": 60001.4453125
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-19",
+      "actual": 75718.3,
+      "predicted": 61693.1015625
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-20",
+      "actual": 50043.63,
+      "predicted": 62273.7734375
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-21",
+      "actual": 56918.75,
+      "predicted": 60880.85546875
+    },
+    {
+      "model": "informer",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-22",
+      "actual": 60869.5,
+      "predicted": 63816.6796875
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-24",
+      "actual": 75358.5,
+      "predicted": 55716.33203125
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-25",
+      "actual": 71527.2,
+      "predicted": 64786.4140625
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-26",
+      "actual": 64965.08,
+      "predicted": 73187.078125
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-27",
+      "actual": 39028.78,
+      "predicted": 65910.859375
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-28",
+      "actual": 42175.35,
+      "predicted": 61411.44921875
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-29",
+      "actual": 54751.0,
+      "predicted": 54553.84375
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-30",
+      "actual": 64393.9,
+      "predicted": 50964.2890625
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-01",
+      "actual": 60737.85,
+      "predicted": 67944.8125
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-02",
+      "actual": 18591.95,
+      "predicted": 29459.484375
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-03",
+      "actual": 19175.56,
+      "predicted": 40082.1953125
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-04",
+      "actual": 48229.95,
+      "predicted": 52578.3515625
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-05",
+      "actual": 45911.11,
+      "predicted": 39671.30078125
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-06",
+      "actual": 23539.51,
+      "predicted": 18988.375
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-07",
+      "actual": 24739.9,
+      "predicted": 35557.390625
+    },
+    {
+      "model": "autoformer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-08",
+      "actual": 60834.04,
+      "predicted": 62711.5
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-24",
+      "actual": 75358.5,
+      "predicted": 61178.26953125
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-25",
+      "actual": 71527.2,
+      "predicted": 67788.203125
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-26",
+      "actual": 64965.08,
+      "predicted": 69388.8203125
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-27",
+      "actual": 39028.78,
+      "predicted": 75707.296875
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-28",
+      "actual": 42175.35,
+      "predicted": 69190.7734375
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-29",
+      "actual": 54751.0,
+      "predicted": 54914.28125
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-30",
+      "actual": 64393.9,
+      "predicted": 55145.2109375
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-01",
+      "actual": 60737.85,
+      "predicted": 59225.33203125
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-02",
+      "actual": 18591.95,
+      "predicted": 31082.62890625
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-03",
+      "actual": 19175.56,
+      "predicted": 38402.5703125
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-04",
+      "actual": 48229.95,
+      "predicted": 54325.6171875
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-05",
+      "actual": 45911.11,
+      "predicted": 47540.67578125
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-06",
+      "actual": 23539.51,
+      "predicted": 24461.931640625
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-07",
+      "actual": 24739.9,
+      "predicted": 25299.18359375
+    },
+    {
+      "model": "informer",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-08",
+      "actual": 60834.04,
+      "predicted": 51076.50390625
+    }
+  ],
+  "elapsed_seconds": 15.155472374986857
+}

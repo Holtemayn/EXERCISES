@@ -1,0 +1,13 @@
+{
+  "name": "cafecaster-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "refresh-data": "node scripts/refresh_data_cache.mjs",
+    "dev": "npm run refresh-data && observable preview",
+    "build": "npm run refresh-data && observable build"
+  },
+  "dependencies": {
+    "@observablehq/framework": "^1.13.4"
+  }
+}

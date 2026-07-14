@@ -1,0 +1,8 @@
+export default {
+  title: "CafeCaster",
+  root: "src",
+  output: "dist",
+  style: "report.css",
+  sidebar: false,
+  footer: false
+};

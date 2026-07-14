@@ -1,0 +1,13 @@
+.env
+.venv/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+/data/
+*.duckdb
+node_modules/
+dist/
+.observablehq/
+lightning_logs/

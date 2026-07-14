@@ -1,0 +1,892 @@
+{
+  "model": "tft",
+  "selection_metric": "mae",
+  "latest_holdout_used_for_selection": false,
+  "stage_one": {
+    "max_steps": 150,
+    "origins": [
+      "2025-03-17",
+      "2025-03-24",
+      "2025-05-12"
+    ],
+    "trials": [
+      {
+        "trial": 11,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 32,
+          "attention_head_size": 2,
+          "hidden_continuous_size": 32,
+          "dropout": 0.2,
+          "learning_rate": 0.002,
+          "random_seed": 2026
+        },
+        "mae": 4930.987695312499,
+        "wape": 0.15666375463647117,
+        "bias": -0.03675579101192416,
+        "elapsed_seconds": 60.57176045898814
+      },
+      {
+        "trial": 12,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 64,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 32,
+          "dropout": 0.05,
+          "learning_rate": 0.003,
+          "random_seed": 2026
+        },
+        "mae": 4999.799576822917,
+        "wape": 0.15884999568738067,
+        "bias": -0.03467631105546695,
+        "elapsed_seconds": 117.61915870802477
+      },
+      {
+        "trial": 6,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 16,
+          "attention_head_size": 2,
+          "hidden_continuous_size": 16,
+          "dropout": 0.2,
+          "learning_rate": 0.002,
+          "random_seed": 2026
+        },
+        "mae": 5478.840157063802,
+        "wape": 0.1740697245857337,
+        "bias": -0.049659914603874304,
+        "elapsed_seconds": 39.82601383398287
+      },
+      {
+        "trial": 3,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 64,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 32,
+          "dropout": 0.3,
+          "learning_rate": 0.003,
+          "random_seed": 2026
+        },
+        "mae": 5568.4793701171875,
+        "wape": 0.17691767646623663,
+        "bias": 0.028632634775823698,
+        "elapsed_seconds": 134.87166783306748
+      },
+      {
+        "trial": 7,
+        "parameters": {
+          "input_size": 56,
+          "hidden_size": 64,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 16,
+          "dropout": 0.05,
+          "learning_rate": 0.003,
+          "random_seed": 2026
+        },
+        "mae": 5614.942146809895,
+        "wape": 0.17839385801388785,
+        "bias": -0.02105220990903566,
+        "elapsed_seconds": 43.52600445901044
+      },
+      {
+        "trial": 1,
+        "parameters": {
+          "input_size": 112,
+          "hidden_size": 32,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 16,
+          "dropout": 0.1,
+          "learning_rate": 0.001,
+          "random_seed": 2026
+        },
+        "mae": 5682.211759440103,
+        "wape": 0.18053109921966246,
+        "bias": 0.028560385381450344,
+        "elapsed_seconds": 46.63969570805784
+      },
+      {
+        "trial": 2,
+        "parameters": {
+          "input_size": 112,
+          "hidden_size": 16,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 16,
+          "dropout": 0.05,
+          "learning_rate": 0.0007,
+          "random_seed": 2026
+        },
+        "mae": 5752.983467610677,
+        "wape": 0.18277960645779212,
+        "bias": -0.035457208111997866,
+        "elapsed_seconds": 32.611862375051714
+      },
+      {
+        "trial": 8,
+        "parameters": {
+          "input_size": 112,
+          "hidden_size": 64,
+          "attention_head_size": 2,
+          "hidden_continuous_size": 16,
+          "dropout": 0.1,
+          "learning_rate": 0.003,
+          "random_seed": 2026
+        },
+        "mae": 5795.934903971353,
+        "wape": 0.1841442282542914,
+        "bias": 0.00871907692515479,
+        "elapsed_seconds": 70.64778358396143
+      },
+      {
+        "trial": 9,
+        "parameters": {
+          "input_size": 56,
+          "hidden_size": 32,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 16,
+          "dropout": 0.2,
+          "learning_rate": 0.002,
+          "random_seed": 2026
+        },
+        "mae": 5915.414864095052,
+        "wape": 0.18794025864686129,
+        "bias": -0.030946918114940814,
+        "elapsed_seconds": 32.91994816693477
+      },
+      {
+        "trial": 4,
+        "parameters": {
+          "input_size": 84,
+          "hidden_size": 32,
+          "attention_head_size": 1,
+          "hidden_continuous_size": 32,
+          "dropout": 0.05,
+          "learning_rate": 0.0003,
+          "random_seed": 2026
+        },
+        "mae": 6047.837748209636,
+        "wape": 0.19214750220678792,
+        "bias": -0.020790979229336874,
+        "elapsed_seconds": 38.2459612499224
+      },
+      {
+        "trial": 5,
+        "parameters": {
+          "input_size": 56,
+          "hidden_size": 32,
+          "attention_head_size": 2,
+          "hidden_continuous_size": 8,
+          "dropout": 0.3,
+          "learning_rate": 0.001,
+          "random_seed": 2026
+        },
+        "mae": 6157.6171875,
+        "wape": 0.19563533470684957,
+        "bias": 0.05986280425817196,
+        "elapsed_seconds": 31.916805332992226
+      },
+      {
+        "trial": 10,
+        "parameters": {
+          "input_size": 56,
+          "hidden_size": 32,
+          "attention_head_size": 2,
+          "hidden_continuous_size": 32,
+          "dropout": 0.3,
+          "learning_rate": 0.0003,
+          "random_seed": 2026
+        },
+        "mae": 7070.033662923178,
+        "wape": 0.22462396734283338,
+        "bias": -0.1021138617635351,
+        "elapsed_seconds": 31.794771375018172
+      }
+    ]
+  },
+  "stage_two": {
+    "max_steps": 500,
+    "origins": [
+      "2025-06-23",
+      "2025-09-15",
+      "2025-10-06",
+      "2025-10-27",
+      "2025-11-03",
+      "2025-11-17",
+      "2026-02-23",
+      "2026-03-16"
+    ],
+    "trials": [
+      {
+        "source_trial": 6,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 16,
+          "attention_head_size": 2,
+          "hidden_continuous_size": 16,
+          "dropout": 0.2,
+          "learning_rate": 0.002,
+          "random_seed": 2026
+        },
+        "mae": 4536.214229316086,
+        "wape": 0.18464047263281222,
+        "bias": -0.06266564223098907,
+        "elapsed_seconds": 352.06117829098366
+      },
+      {
+        "source_trial": 11,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 32,
+          "attention_head_size": 2,
+          "hidden_continuous_size": 32,
+          "dropout": 0.2,
+          "learning_rate": 0.002,
+          "random_seed": 2026
+        },
+        "mae": 4571.349292712603,
+        "wape": 0.18607059792751082,
+        "bias": -0.07302196519036182,
+        "elapsed_seconds": 531.4696804580744
+      },
+      {
+        "source_trial": 3,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 64,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 32,
+          "dropout": 0.3,
+          "learning_rate": 0.003,
+          "random_seed": 2026
+        },
+        "mae": 4620.713668352972,
+        "wape": 0.1880799081559732,
+        "bias": -0.04715370203820204,
+        "elapsed_seconds": 1037.39657683298
+      },
+      {
+        "source_trial": 12,
+        "parameters": {
+          "input_size": 168,
+          "hidden_size": 64,
+          "attention_head_size": 4,
+          "hidden_continuous_size": 32,
+          "dropout": 0.05,
+          "learning_rate": 0.003,
+          "random_seed": 2026
+        },
+        "mae": 4978.785540151127,
+        "wape": 0.20265474000982395,
+        "bias": -0.06931494276705345,
+        "elapsed_seconds": 1028.0449953749776
+      }
+    ]
+  },
+  "selected": {
+    "source_trial": 6,
+    "parameters": {
+      "input_size": 168,
+      "hidden_size": 16,
+      "attention_head_size": 2,
+      "hidden_continuous_size": 16,
+      "dropout": 0.2,
+      "learning_rate": 0.002,
+      "random_seed": 2026
+    },
+    "mae": 4536.214229316086,
+    "wape": 0.18464047263281222,
+    "bias": -0.06266564223098907,
+    "elapsed_seconds": 352.06117829098366
+  },
+  "latest_holdout": {
+    "observations": 83,
+    "wape": 0.20503595412611023,
+    "mae": 10025.17124388178,
+    "bias": 0.0031242864495053544,
+    "staffing_hours_mae": 16.70861873980296,
+    "predictions": [
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-20",
+        "actual": 38161.0,
+        "predicted": 29717.88671875
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-21",
+        "actual": 42799.25,
+        "predicted": 37949.84375
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-22",
+        "actual": 51018.0,
+        "predicted": 45449.75
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-23",
+        "actual": 61581.35,
+        "predicted": 43497.2421875
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-24",
+        "actual": 76533.35,
+        "predicted": 48294.015625
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-25",
+        "actual": 34626.8,
+        "predicted": 37479.84375
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-26",
+        "actual": 52141.3,
+        "predicted": 43825.68359375
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-27",
+        "actual": 44600.65,
+        "predicted": 33201.53125
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-28",
+        "actual": 48550.9,
+        "predicted": 37151.92578125
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-29",
+        "actual": 56811.0,
+        "predicted": 47286.4296875
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-04-30",
+        "actual": 65598.99,
+        "predicted": 46758.2109375
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-05-01",
+        "actual": 82990.25,
+        "predicted": 56331.046875
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-05-02",
+        "actual": 91483.0,
+        "predicted": 54351.984375
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-05-03",
+        "actual": 54723.6,
+        "predicted": 38332.44921875
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-05-04",
+        "actual": 36945.1,
+        "predicted": 25137.271484375
+      },
+      {
+        "fold": 1,
+        "origin": "2026-04-20",
+        "target_date": "2026-05-05",
+        "actual": 37831.5,
+        "predicted": 40443.37109375
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-06",
+        "actual": 41815.0,
+        "predicted": 47520.796875
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-07",
+        "actual": 37013.5,
+        "predicted": 60385.4765625
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-08",
+        "actual": 64399.0,
+        "predicted": 67391.78125
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-09",
+        "actual": 78516.5,
+        "predicted": 62814.10546875
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-10",
+        "actual": 39685.85,
+        "predicted": 34581.59375
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-11",
+        "actual": 10492.25,
+        "predicted": 12018.1875
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-12",
+        "actual": 25387.2,
+        "predicted": 22450.681640625
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-13",
+        "actual": 19173.4,
+        "predicted": 21530.2421875
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-14",
+        "actual": 65792.7,
+        "predicted": 34025.25390625
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-15",
+        "actual": 61110.95,
+        "predicted": 60037.3984375
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-16",
+        "actual": 23541.7,
+        "predicted": 37619.30859375
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-17",
+        "actual": 44129.0,
+        "predicted": 41855.4375
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-18",
+        "actual": 44864.95,
+        "predicted": 50395.45703125
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-19",
+        "actual": 54656.35,
+        "predicted": 52265.6796875
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-20",
+        "actual": 22570.5,
+        "predicted": 21822.2734375
+      },
+      {
+        "fold": 2,
+        "origin": "2026-05-06",
+        "target_date": "2026-05-21",
+        "actual": 32473.5,
+        "predicted": 60568.4921875
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-22",
+        "actual": 44382.8,
+        "predicted": 66491.2578125
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-23",
+        "actual": 67383.05,
+        "predicted": 72155.25
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-24",
+        "actual": 68322.55,
+        "predicted": 66310.21875
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-25",
+        "actual": 64378.5,
+        "predicted": 63826.84765625
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-26",
+        "actual": 51229.1,
+        "predicted": 65243.19921875
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-27",
+        "actual": 49190.0,
+        "predicted": 60618.94140625
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-28",
+        "actual": 63838.5,
+        "predicted": 65561.9140625
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-29",
+        "actual": 69080.08,
+        "predicted": 71406.921875
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-30",
+        "actual": 56852.05,
+        "predicted": 69490.9921875
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-05-31",
+        "actual": 42492.1,
+        "predicted": 48513.99609375
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-06-01",
+        "actual": 36707.9,
+        "predicted": 33922.890625
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-06-02",
+        "actual": 62146.85,
+        "predicted": 57857.7578125
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-06-03",
+        "actual": 33683.18,
+        "predicted": 49153.94140625
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-06-04",
+        "actual": 34098.25,
+        "predicted": 30220.232421875
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-06-05",
+        "actual": 57381.98,
+        "predicted": 68055.265625
+      },
+      {
+        "fold": 3,
+        "origin": "2026-05-22",
+        "target_date": "2026-06-06",
+        "actual": 75398.95,
+        "predicted": 66144.71875
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-07",
+        "actual": 36709.15,
+        "predicted": 55923.2890625
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-08",
+        "actual": 52122.0,
+        "predicted": 38572.0546875
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-09",
+        "actual": 29323.13,
+        "predicted": 31228.681640625
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-10",
+        "actual": 47738.12,
+        "predicted": 43073.5546875
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-11",
+        "actual": 38593.18,
+        "predicted": 50608.2578125
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-12",
+        "actual": 45921.68,
+        "predicted": 33985.6875
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-13",
+        "actual": 27249.43,
+        "predicted": 40398.953125
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-14",
+        "actual": 32806.83,
+        "predicted": 48120.6171875
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-15",
+        "actual": 29588.9,
+        "predicted": 43191.32421875
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-16",
+        "actual": 40835.15,
+        "predicted": 32540.791015625
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-17",
+        "actual": 40616.8,
+        "predicted": 41169.31640625
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-18",
+        "actual": 69826.5,
+        "predicted": 62448.125
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-19",
+        "actual": 75718.3,
+        "predicted": 72017.8671875
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-20",
+        "actual": 50043.63,
+        "predicted": 66609.6015625
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-21",
+        "actual": 56918.75,
+        "predicted": 68419.5703125
+      },
+      {
+        "fold": 4,
+        "origin": "2026-06-07",
+        "target_date": "2026-06-22",
+        "actual": 60869.5,
+        "predicted": 58838.3515625
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-06-24",
+        "actual": 75358.5,
+        "predicted": 69222.9296875
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-06-25",
+        "actual": 71527.2,
+        "predicted": 70101.609375
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-06-26",
+        "actual": 64965.08,
+        "predicted": 72049.265625
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-06-27",
+        "actual": 39028.78,
+        "predicted": 71794.0234375
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-06-28",
+        "actual": 42175.35,
+        "predicted": 70340.1953125
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-06-29",
+        "actual": 54751.0,
+        "predicted": 44350.48046875
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-06-30",
+        "actual": 64393.9,
+        "predicted": 57904.23046875
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-01",
+        "actual": 60737.85,
+        "predicted": 66393.0234375
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-02",
+        "actual": 18591.95,
+        "predicted": 22594.0390625
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-03",
+        "actual": 19175.56,
+        "predicted": 28085.736328125
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-04",
+        "actual": 48229.95,
+        "predicted": 53889.43359375
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-05",
+        "actual": 45911.11,
+        "predicted": 35574.55078125
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-06",
+        "actual": 23539.51,
+        "predicted": 15689.7841796875
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-07",
+        "actual": 24739.9,
+        "predicted": 19638.068359375
+      },
+      {
+        "fold": 5,
+        "origin": "2026-06-23",
+        "target_date": "2026-07-08",
+        "actual": 60834.04,
+        "predicted": 51842.73046875
+      },
+      {
+        "fold": 6,
+        "origin": "2026-07-09",
+        "target_date": "2026-07-09",
+        "actual": 52769.95,
+        "predicted": 65478.6796875
+      },
+      {
+        "fold": 6,
+        "origin": "2026-07-09",
+        "target_date": "2026-07-10",
+        "actual": 61576.95,
+        "predicted": 66390.8359375
+      },
+      {
+        "fold": 6,
+        "origin": "2026-07-09",
+        "target_date": "2026-07-11",
+        "actual": 41999.25,
+        "predicted": 49117.60546875
+      },
+      {
+        "fold": 6,
+        "origin": "2026-07-09",
+        "target_date": "2026-07-12",
+        "actual": 34488.9,
+        "predicted": 45870.9140625
+      }
+    ]
+  }
+}

@@ -1,0 +1,1556 @@
+{
+  "design": {
+    "origins": [
+      "2026-05-22",
+      "2026-06-07",
+      "2026-06-23"
+    ],
+    "horizon_days": 16,
+    "training_window_days": 730,
+    "neural_max_steps": 100,
+    "weather_source": "observed_oracle",
+    "missing_training_days": "weekday-median imputation; never scored"
+  },
+  "summary": [
+    {
+      "model": "xgb_weather",
+      "observations": 47,
+      "wape": 0.15934749859945993,
+      "mae": 7883.994045877659,
+      "bias": 0.030490849351238386,
+      "staffing_hours_mae": 13.139990076462764
+    },
+    {
+      "model": "prophet",
+      "observations": 47,
+      "wape": 0.2007977995316402,
+      "mae": 9934.819622817427,
+      "bias": 0.014003946194157455,
+      "staffing_hours_mae": 16.558032704695716
+    },
+    {
+      "model": "sarimax",
+      "observations": 47,
+      "wape": 0.21290394312865785,
+      "mae": 10533.792087878455,
+      "bias": 0.04359952822904889,
+      "staffing_hours_mae": 17.556320146464095
+    },
+    {
+      "model": "arima",
+      "observations": 47,
+      "wape": 0.31823934447084395,
+      "mae": 15745.44388223391,
+      "bias": -0.008699005078022345,
+      "staffing_hours_mae": 26.24240647038986
+    }
+  ],
+  "failures": [],
+  "predictions": [
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-22",
+      "actual": 44382.8,
+      "predicted": 37603.44650882484
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-23",
+      "actual": 67383.05,
+      "predicted": 40111.63451742653
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-24",
+      "actual": 68322.55,
+      "predicted": 40517.59443200691
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-25",
+      "actual": 64378.5,
+      "predicted": 40870.35200679891
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-26",
+      "actual": 51229.1,
+      "predicted": 40853.01152103173
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-27",
+      "actual": 49190.0,
+      "predicted": 40900.26947180187
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-28",
+      "actual": 63838.5,
+      "predicted": 40867.535566662074
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-29",
+      "actual": 69080.08,
+      "predicted": 40862.547038197205
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-30",
+      "actual": 56852.05,
+      "predicted": 40837.50464834049
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-31",
+      "actual": 42492.1,
+      "predicted": 40821.510116775324
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-01",
+      "actual": 36707.9,
+      "predicted": 40800.06846484126
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-02",
+      "actual": 62146.85,
+      "predicted": 40781.35821203075
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-03",
+      "actual": 33683.18,
+      "predicted": 40761.113472810306
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-04",
+      "actual": 34098.25,
+      "predicted": 40741.671252141845
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-05",
+      "actual": 57381.98,
+      "predicted": 40721.79012482731
+    },
+    {
+      "model": "arima",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-06",
+      "actual": 75398.95,
+      "predicted": 40702.14239150321
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-22",
+      "actual": 44382.8,
+      "predicted": 47079.478825105834
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-23",
+      "actual": 67383.05,
+      "predicted": 60611.93059885671
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-24",
+      "actual": 68322.55,
+      "predicted": 47085.96782851478
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-25",
+      "actual": 64378.5,
+      "predicted": 52873.91999635442
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-26",
+      "actual": 51229.1,
+      "predicted": 50588.95676222432
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-27",
+      "actual": 49190.0,
+      "predicted": 43758.13130282194
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-28",
+      "actual": 63838.5,
+      "predicted": 51165.84082340913
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-29",
+      "actual": 69080.08,
+      "predicted": 54691.40780817332
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-30",
+      "actual": 56852.05,
+      "predicted": 53616.36720998155
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-31",
+      "actual": 42492.1,
+      "predicted": 46324.14153879675
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-01",
+      "actual": 36707.9,
+      "predicted": 40607.52574510311
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-02",
+      "actual": 62146.85,
+      "predicted": 45030.298176266966
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-03",
+      "actual": 33683.18,
+      "predicted": 37950.37036923242
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-04",
+      "actual": 34098.25,
+      "predicted": 35939.38938891457
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-05",
+      "actual": 57381.98,
+      "predicted": 54953.99481935367
+    },
+    {
+      "model": "prophet",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-06",
+      "actual": 75398.95,
+      "predicted": 57667.22528680833
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-22",
+      "actual": 44382.8,
+      "predicted": 50877.37298645613
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-23",
+      "actual": 67383.05,
+      "predicted": 58873.32049480193
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-24",
+      "actual": 68322.55,
+      "predicted": 55573.179418256695
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-25",
+      "actual": 64378.5,
+      "predicted": 56621.25744012243
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-26",
+      "actual": 51229.1,
+      "predicted": 50076.15115837191
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-27",
+      "actual": 49190.0,
+      "predicted": 40599.72303335485
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-28",
+      "actual": 63838.5,
+      "predicted": 51242.354372214155
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-29",
+      "actual": 69080.08,
+      "predicted": 58010.237769909
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-30",
+      "actual": 56852.05,
+      "predicted": 49948.887597313114
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-31",
+      "actual": 42492.1,
+      "predicted": 44715.13267263423
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-01",
+      "actual": 36707.9,
+      "predicted": 39714.16719817411
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-02",
+      "actual": 62146.85,
+      "predicted": 41304.89665799452
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-03",
+      "actual": 33683.18,
+      "predicted": 32391.767413365007
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-04",
+      "actual": 34098.25,
+      "predicted": 32381.981200672126
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-05",
+      "actual": 57381.98,
+      "predicted": 51437.27589926735
+    },
+    {
+      "model": "sarimax",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-06",
+      "actual": 75398.95,
+      "predicted": 50275.96769933049
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-22",
+      "actual": 44382.8,
+      "predicted": 42635.921875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-23",
+      "actual": 67383.05,
+      "predicted": 62522.12109375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-24",
+      "actual": 68322.55,
+      "predicted": 50107.28125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-25",
+      "actual": 64378.5,
+      "predicted": 53452.33984375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-26",
+      "actual": 51229.1,
+      "predicted": 56599.65234375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-27",
+      "actual": 49190.0,
+      "predicted": 53270.3203125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-28",
+      "actual": 63838.5,
+      "predicted": 66133.2734375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-29",
+      "actual": 69080.08,
+      "predicted": 68066.484375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-30",
+      "actual": 56852.05,
+      "predicted": 63906.88671875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-31",
+      "actual": 42492.1,
+      "predicted": 44266.65625
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-01",
+      "actual": 36707.9,
+      "predicted": 32459.8203125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-02",
+      "actual": 62146.85,
+      "predicted": 54581.15625
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-03",
+      "actual": 33683.18,
+      "predicted": 33346.578125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-04",
+      "actual": 34098.25,
+      "predicted": 32297.265625
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-05",
+      "actual": 57381.98,
+      "predicted": 55283.80859375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-06",
+      "actual": 75398.95,
+      "predicted": 60099.8203125
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-07",
+      "actual": 36709.15,
+      "predicted": 62401.97823716425
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-08",
+      "actual": 52122.0,
+      "predicted": 54481.29989095325
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-09",
+      "actual": 29323.13,
+      "predicted": 56074.44830634935
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-10",
+      "actual": 47738.12,
+      "predicted": 52896.969099370115
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-11",
+      "actual": 38593.18,
+      "predicted": 55489.80826622836
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-12",
+      "actual": 45921.68,
+      "predicted": 52990.3177406202
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-13",
+      "actual": 27249.43,
+      "predicted": 55421.88813290715
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-14",
+      "actual": 32806.83,
+      "predicted": 53217.291484782596
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-15",
+      "actual": 29588.9,
+      "predicted": 55411.737231865445
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-16",
+      "actual": 40835.15,
+      "predicted": 53444.09467552993
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-17",
+      "actual": 40616.8,
+      "predicted": 55417.8800417096
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-18",
+      "actual": 69826.5,
+      "predicted": 53660.24437222524
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-19",
+      "actual": 75718.3,
+      "predicted": 55435.521604232
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-20",
+      "actual": 50043.63,
+      "predicted": 53865.925104610455
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-21",
+      "actual": 56918.75,
+      "predicted": 55463.19861228773
+    },
+    {
+      "model": "arima",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-22",
+      "actual": 60869.5,
+      "predicted": 54062.14104365915
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-07",
+      "actual": 36709.15,
+      "predicted": 52581.03573416652
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-08",
+      "actual": 52122.0,
+      "predicted": 43910.43180021382
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-09",
+      "actual": 29323.13,
+      "predicted": 38055.35352118845
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-10",
+      "actual": 47738.12,
+      "predicted": 48755.72572399518
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-11",
+      "actual": 38593.18,
+      "predicted": 52148.218487208454
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-12",
+      "actual": 45921.68,
+      "predicted": 46608.65270214804
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-13",
+      "actual": 27249.43,
+      "predicted": 49613.17176458559
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-14",
+      "actual": 32806.83,
+      "predicted": 48869.326030475844
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-15",
+      "actual": 29588.9,
+      "predicted": 44230.399065158854
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-16",
+      "actual": 40835.15,
+      "predicted": 28906.666838286616
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-17",
+      "actual": 40616.8,
+      "predicted": 45593.121218038854
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-18",
+      "actual": 69826.5,
+      "predicted": 57415.35566346721
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-19",
+      "actual": 75718.3,
+      "predicted": 64871.393433641744
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-20",
+      "actual": 50043.63,
+      "predicted": 66734.62995803602
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-21",
+      "actual": 56918.75,
+      "predicted": 61931.16634143551
+    },
+    {
+      "model": "prophet",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-22",
+      "actual": 60869.5,
+      "predicted": 55115.54340617363
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-07",
+      "actual": 36709.15,
+      "predicted": 57305.1951650593
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-08",
+      "actual": 52122.0,
+      "predicted": 46700.64535005938
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-09",
+      "actual": 29323.13,
+      "predicted": 41103.95535381828
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-10",
+      "actual": 47738.12,
+      "predicted": 47346.125334596574
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-11",
+      "actual": 38593.18,
+      "predicted": 54532.76182365719
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-12",
+      "actual": 45921.68,
+      "predicted": 50936.24847003249
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-13",
+      "actual": 27249.43,
+      "predicted": 51621.98320473122
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-14",
+      "actual": 32806.83,
+      "predicted": 50146.11403090355
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-15",
+      "actual": 29588.9,
+      "predicted": 45682.458382598445
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-16",
+      "actual": 40835.15,
+      "predicted": 32102.753873296868
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-17",
+      "actual": 40616.8,
+      "predicted": 45473.51602098697
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-18",
+      "actual": 69826.5,
+      "predicted": 59320.03634907196
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-19",
+      "actual": 75718.3,
+      "predicted": 68392.33202954446
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-20",
+      "actual": 50043.63,
+      "predicted": 67788.88081559353
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-21",
+      "actual": 56918.75,
+      "predicted": 63534.43251536991
+    },
+    {
+      "model": "sarimax",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-22",
+      "actual": 60869.5,
+      "predicted": 58084.67689143865
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-07",
+      "actual": 36709.15,
+      "predicted": 54003.8125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-08",
+      "actual": 52122.0,
+      "predicted": 45280.34375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-09",
+      "actual": 29323.13,
+      "predicted": 31160.11328125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-10",
+      "actual": 47738.12,
+      "predicted": 55682.171875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-11",
+      "actual": 38593.18,
+      "predicted": 61980.76953125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-12",
+      "actual": 45921.68,
+      "predicted": 47940.46875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-13",
+      "actual": 27249.43,
+      "predicted": 43730.11328125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-14",
+      "actual": 32806.83,
+      "predicted": 46924.828125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-15",
+      "actual": 29588.9,
+      "predicted": 45704.55859375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-16",
+      "actual": 40835.15,
+      "predicted": 28242.9375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-17",
+      "actual": 40616.8,
+      "predicted": 44160.82421875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-18",
+      "actual": 69826.5,
+      "predicted": 58591.359375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-19",
+      "actual": 75718.3,
+      "predicted": 70530.5234375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-20",
+      "actual": 50043.63,
+      "predicted": 59543.609375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-21",
+      "actual": 56918.75,
+      "predicted": 64031.0
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-22",
+      "actual": 60869.5,
+      "predicted": 58080.19921875
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-24",
+      "actual": 75358.5,
+      "predicted": 52549.0731776545
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-25",
+      "actual": 71527.2,
+      "predicted": 51819.614934007564
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-26",
+      "actual": 64965.08,
+      "predicted": 51596.47594306321
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-27",
+      "actual": 39028.78,
+      "predicted": 51541.559358835686
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-28",
+      "actual": 42175.35,
+      "predicted": 51551.64190042952
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-29",
+      "actual": 54751.0,
+      "predicted": 51580.728919055284
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-30",
+      "actual": 64393.9,
+      "predicted": 51618.897446371295
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-01",
+      "actual": 60737.85,
+      "predicted": 51658.71837858265
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-02",
+      "actual": 18591.95,
+      "predicted": 51700.09346590437
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-03",
+      "actual": 19175.56,
+      "predicted": 51741.39471743194
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-04",
+      "actual": 48229.95,
+      "predicted": 51783.06339544835
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-05",
+      "actual": 45911.11,
+      "predicted": 51824.61108296897
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-06",
+      "actual": 23539.51,
+      "predicted": 51866.275091337695
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-07",
+      "actual": 24739.9,
+      "predicted": 51907.879037808
+    },
+    {
+      "model": "arima",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-08",
+      "actual": 60834.04,
+      "predicted": 51949.52599968907
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-24",
+      "actual": 75358.5,
+      "predicted": 63606.27774374865
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-25",
+      "actual": 71527.2,
+      "predicted": 61911.15216439933
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-26",
+      "actual": 64965.08,
+      "predicted": 64185.490770332115
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-27",
+      "actual": 39028.78,
+      "predicted": 70290.53388645488
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-28",
+      "actual": 42175.35,
+      "predicted": 70050.5946502772
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-29",
+      "actual": 54751.0,
+      "predicted": 51134.06330149228
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-30",
+      "actual": 64393.9,
+      "predicted": 51549.89314528403
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-01",
+      "actual": 60737.85,
+      "predicted": 57373.457532080356
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-02",
+      "actual": 18591.95,
+      "predicted": 34073.92474806705
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-03",
+      "actual": 19175.56,
+      "predicted": 38299.6714174687
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-04",
+      "actual": 48229.95,
+      "predicted": 57552.19273379128
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-05",
+      "actual": 45911.11,
+      "predicted": 49599.679807921035
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-06",
+      "actual": 23539.51,
+      "predicted": 22756.051386477528
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-07",
+      "actual": 24739.9,
+      "predicted": 31588.821721549582
+    },
+    {
+      "model": "prophet",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-08",
+      "actual": 60834.04,
+      "predicted": 48714.49530833808
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-24",
+      "actual": 75358.5,
+      "predicted": 61750.10387191929
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-25",
+      "actual": 71527.2,
+      "predicted": 63827.437278985264
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-26",
+      "actual": 64965.08,
+      "predicted": 68807.53034683625
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-27",
+      "actual": 39028.78,
+      "predicted": 66694.23621876452
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-28",
+      "actual": 42175.35,
+      "predicted": 68357.2020812621
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-29",
+      "actual": 54751.0,
+      "predicted": 55371.83935494586
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-30",
+      "actual": 64393.9,
+      "predicted": 56305.490567709334
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-01",
+      "actual": 60737.85,
+      "predicted": 59685.16828270172
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-02",
+      "actual": 18591.95,
+      "predicted": 41269.38931874099
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-03",
+      "actual": 19175.56,
+      "predicted": 46376.864258747446
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-04",
+      "actual": 48229.95,
+      "predicted": 58679.69054045366
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-05",
+      "actual": 45911.11,
+      "predicted": 52817.518423679794
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-06",
+      "actual": 23539.51,
+      "predicted": 32689.95335395001
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-07",
+      "actual": 24739.9,
+      "predicted": 36203.456224113135
+    },
+    {
+      "model": "sarimax",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-08",
+      "actual": 60834.04,
+      "predicted": 53841.5306469246
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-24",
+      "actual": 75358.5,
+      "predicted": 60483.79296875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-25",
+      "actual": 71527.2,
+      "predicted": 62595.921875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-26",
+      "actual": 64965.08,
+      "predicted": 66779.265625
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-27",
+      "actual": 39028.78,
+      "predicted": 60636.04296875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-28",
+      "actual": 42175.35,
+      "predicted": 56758.8984375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-29",
+      "actual": 54751.0,
+      "predicted": 52231.92578125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-30",
+      "actual": 64393.9,
+      "predicted": 56625.22265625
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-01",
+      "actual": 60737.85,
+      "predicted": 62183.0546875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-02",
+      "actual": 18591.95,
+      "predicted": 29152.8125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-03",
+      "actual": 19175.56,
+      "predicted": 36560.8359375
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-04",
+      "actual": 48229.95,
+      "predicted": 57882.63671875
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-05",
+      "actual": 45911.11,
+      "predicted": 44073.5625
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-06",
+      "actual": 23539.51,
+      "predicted": 27288.4453125
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-07",
+      "actual": 24739.9,
+      "predicted": 22638.40625
+    },
+    {
+      "model": "xgb_weather",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-08",
+      "actual": 60834.04,
+      "predicted": 55802.34765625
+    }
+  ],
+  "elapsed_seconds": 16.176755417021923
+}

@@ -1,0 +1,663 @@
+const locale = "da-DK";
+const currency = new Intl.NumberFormat(locale, {style: "currency", currency: "DKK", maximumFractionDigits: 0});
+const purchaseValue = new Intl.NumberFormat(locale, {style: "currency", currency: "DKK", maximumFractionDigits: 2});
+const number = new Intl.NumberFormat(locale, {maximumFractionDigits: 0});
+const decimal = new Intl.NumberFormat(locale, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const monthLong = new Intl.DateTimeFormat(locale, {month: "long", year: "numeric"});
+const monthShort = new Intl.DateTimeFormat(locale, {month: "short"});
+const fullDate = new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+const weekdayNames = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
+const weekdayPlural = ["mandage", "tirsdage", "onsdage", "torsdage", "fredage", "lørdage", "søndage"];
+const dayparts = [
+  {key: "morning", label: "Formiddag", range: "09:00–10:59"},
+  {key: "lunch", label: "Frokost", range: "11:00–13:29"},
+  {key: "afternoon", label: "Eftermiddag", range: "13:30–17:59"},
+  {key: "evening", label: "Aften", range: "18:00–luk"},
+  {key: "other", label: "Øvrig tid", range: "Før 09:00"}
+];
+const weatherTypeLabels = {
+  clear: "Klart", cloudy: "Overskyet", fog: "Tåge", drizzle: "Støvregn",
+  rain: "Regn", showers: "Byger", snow: "Sne", thunderstorm: "Torden"
+};
+
+const parseDate = value => new Date(`${value}T12:00:00`);
+const monthLabel = value => monthLong.format(parseDate(`${value}-01`));
+const currentCopenhagenDate = () => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en", {
+    timeZone: "Europe/Copenhagen", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date()).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+const iso = value => {
+  const date = new Date(`${value}T00:00:00Z`);
+  const weekday = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - weekday);
+  const year = date.getUTCFullYear();
+  const start = new Date(Date.UTC(year, 0, 1));
+  const week = Math.ceil((((date - start) / 86400000) + 1) / 7);
+  return {year, week, weekday};
+};
+const partForSlot = slot => slot < 18 ? "other" : slot < 22 ? "morning" : slot < 27 ? "lunch" : slot < 36 ? "afternoon" : "evening";
+const add = (map, key, revenue, units) => {
+  const value = map.get(key);
+  if (value) { value.revenue += revenue; value.units += units; }
+  else map.set(key, {revenue, units});
+};
+
+function svgElement(name, attributes = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  return node;
+}
+
+function appendText(svg, text, x, y, attributes = {}) {
+  const node = svgElement("text", {x, y, ...attributes});
+  node.textContent = text;
+  svg.append(node);
+  return node;
+}
+
+function activate(group, callback) {
+  group.addEventListener("click", callback);
+  group.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      callback();
+    }
+  });
+}
+
+export function createReport(raw, mode, options = {}) {
+  const byId = id => document.getElementById(id);
+  const eventRows = options.events || [];
+  const weatherRows = (options.weather?.rows || []).map(row => ({
+    date: row[0], hour: row[1], temperature: row[2], precipitation: row[3], sunshineSeconds: row[4],
+    cloudCover: row[5], windSpeed: row[6], windGust: row[7], weatherType: row[8], thunder: row[9]
+  }));
+  const weatherByDate = new Map();
+  for (const row of weatherRows) {
+    const values = weatherByDate.get(row.date);
+    if (values) values.push(row); else weatherByDate.set(row.date, [row]);
+  }
+  const eventByDate = new Map(eventRows.map(event => [event.date, event]));
+  const entities = raw.entities.map(([id, name, group]) => ({id, name, group, key: String(id)}));
+  const metas = raw.dates.map(date => {
+    const context = iso(date);
+    return {date, month: date.slice(0, 7), calendarYear: date.slice(0, 4), ...context};
+  });
+  const availableYears = [...new Set((mode === "events" ? eventRows : metas).map(row =>
+    mode === "weeks" ? String(row.year) : (row.calendarYear || row.date.slice(0, 4))
+  ))];
+  const today = currentCopenhagenDate();
+  const todayMeta = {date: today, month: today.slice(0, 7), calendarYear: today.slice(0, 4), ...iso(today)};
+  const latestMeta = metas[metas.length - 1];
+  const preferredYear = mode === "weeks" ? String(todayMeta.year) : todayMeta.calendarYear;
+  let year = availableYears.includes(preferredYear) ? preferredYear : availableYears.at(-1);
+  let month = metas.some(meta => meta.month === todayMeta.month) ? todayMeta.month : latestMeta.month;
+  let weekday = todayMeta.weekday;
+  let weekView = "week";
+  let primary = null;
+  let selectedGroup = null;
+  let selectedProduct = null;
+  let selectedTime = null;
+  let selectedEventType = null;
+  let resizeFrame;
+
+  function inBase(meta) {
+    if (mode === "daily") return meta.month === month;
+    if (mode === "months") return meta.calendarYear === year;
+    if (mode === "events") {
+      const event = eventByDate.get(meta.date);
+      return meta.calendarYear === year && event &&
+        (selectedEventType === null || event.types.includes(selectedEventType));
+    }
+    return String(meta.year) === year && (weekView === "week" || meta.weekday === weekday);
+  }
+
+  function primaryKey(meta) {
+    if (mode === "weeks" && weekView === "week") return String(meta.week);
+    return mode === "months" ? meta.month : meta.date;
+  }
+
+  function chooseDefaultPrimary() {
+    const candidates = metas.filter(inBase);
+    if (mode === "months") {
+      const current = candidates.find(meta => meta.month === todayMeta.month);
+      primary = (current || candidates.at(-1))?.month || null;
+    } else if (mode === "weeks" && weekView === "week") {
+      const current = candidates.find(meta => meta.week === todayMeta.week);
+      primary = String((current || candidates.at(-1))?.week || "") || null;
+    } else {
+      primary = candidates.at(-1)?.date || null;
+    }
+  }
+
+  if (mode === "daily") year = month.slice(0, 4);
+  chooseDefaultPrimary();
+
+  function timeMatches(slot) {
+    if (!selectedTime) return true;
+    if (selectedTime.type === "hour") return Math.floor(slot / 2) === selectedTime.value;
+    return partForSlot(slot) === selectedTime.value;
+  }
+
+  function aggregate() {
+    const result = {
+      primary: new Map(), groups: new Map(), products: new Map(), hours: new Map(), parts: new Map(),
+      summary: {revenue: 0, units: 0}
+    };
+    for (const [dateIndex, slot, entityIndex, revenue, units] of raw.rows) {
+      const meta = metas[dateIndex];
+      if (!inBase(meta)) continue;
+      const entity = entities[entityIndex];
+      const matchesPrimary = primary === null || primaryKey(meta) === primary;
+      const matchesGroup = selectedGroup === null || entity.group === selectedGroup;
+      const matchesProduct = selectedProduct === null || entity.key === selectedProduct;
+      const matchesTime = timeMatches(slot);
+      if (matchesGroup && matchesProduct && matchesTime) add(result.primary, primaryKey(meta), revenue, units);
+      if (matchesPrimary && matchesProduct && matchesTime) add(result.groups, entity.group, revenue, units);
+      if (matchesPrimary && matchesGroup && matchesTime) add(result.products, entity.key, revenue, units);
+      if (matchesPrimary && matchesGroup && matchesProduct) {
+        add(result.hours, Math.floor(slot / 2), revenue, units);
+        add(result.parts, partForSlot(slot), revenue, units);
+      }
+      if (matchesPrimary && matchesGroup && matchesProduct && matchesTime) {
+        result.summary.revenue += revenue;
+        result.summary.units += units;
+      }
+    }
+    return result;
+  }
+
+  function weatherPartForHour(hour) {
+    if (hour < 9) return "other";
+    if (hour < 11) return "morning";
+    if (hour < 14) return "lunch";
+    if (hour < 18) return "afternoon";
+    return "evening";
+  }
+
+  function selectedWeatherDates() {
+    return metas.filter(meta => inBase(meta) && (primary === null || primaryKey(meta) === primary)).map(meta => meta.date);
+  }
+
+  function aggregateWeather({part = null, applyTime = false} = {}) {
+    const dates = selectedWeatherDates();
+    const rows = dates.flatMap(date => weatherByDate.get(date) || []).filter(row => {
+      if (part !== null) return weatherPartForHour(row.hour) === part;
+      if (!applyTime || !selectedTime) return true;
+      if (selectedTime.type === "hour") return row.hour === selectedTime.value;
+      return weatherPartForHour(row.hour) === selectedTime.value;
+    });
+    const present = rows.filter(row => row.temperature !== null);
+    const average = key => {
+      const values = rows.map(row => row[key]).filter(value => value !== null);
+      return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+    };
+    const total = key => rows.reduce((sum, row) => sum + (row[key] || 0), 0);
+    const types = new Map();
+    for (const row of rows) if (row.weatherType) types.set(row.weatherType, (types.get(row.weatherType) || 0) + 1);
+    const weatherType = [...types].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+    return {
+      dates: new Set(rows.map(row => row.date)).size,
+      hours: rows.length,
+      temperature: present.length ? average("temperature") : null,
+      precipitation: total("precipitation"),
+      sunshineHours: total("sunshineSeconds") / 3600,
+      cloudCover: average("cloudCover"),
+      windSpeed: average("windSpeed"),
+      windGust: Math.max(...rows.map(row => row.windGust).filter(value => value !== null), 0),
+      thunder: rows.some(row => row.thunder),
+      weatherType
+    };
+  }
+
+  function palette() {
+    const style = getComputedStyle(document.documentElement);
+    const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+    return {
+      foreground: read("--theme-foreground", "currentColor"),
+      muted: read("--theme-foreground-muted", "currentColor"),
+      grid: read("--theme-foreground-faintest", "currentColor"),
+      primary: read("--theme-foreground-focus", "currentColor"),
+      selected: read("--cc-selected", "gold"),
+      weatherSun: read("--cc-weather-sun", "currentColor"),
+      weatherRain: read("--cc-weather-rain", "currentColor")
+    };
+  }
+
+  function widthOf(container) {
+    return Math.max(300, Math.floor(container.getBoundingClientRect().width));
+  }
+
+  function verticalChart(container, rows, options) {
+    const width = widthOf(container);
+    const height = width < 520 ? 260 : 320;
+    const margin = {top: 18, right: 12, bottom: 48, left: width < 520 ? 45 : 66};
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+    const max = Math.max(...rows.map(row => Math.max(0, row.revenue)), 1);
+    const step = innerWidth / Math.max(rows.length, 1);
+    const barWidth = Math.max(2.5, step * 0.68);
+    const colors = palette();
+    const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": options.aria});
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const value = max * tick / 4;
+      const y = margin.top + innerHeight - innerHeight * tick / 4;
+      svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: y, y2: y, stroke: colors.grid, "stroke-width": 1}));
+      appendText(svg, `${Math.round(value / 1000)}k`, margin.left - 7, y + 4, {"text-anchor": "end", fill: colors.muted, class: "axis-label"});
+    }
+    rows.forEach((row, index) => {
+      const x = margin.left + index * step + (step - barWidth) / 2;
+      const barHeight = innerHeight * Math.max(0, row.revenue) / max;
+      const y = margin.top + innerHeight - barHeight;
+      const selected = row.key === options.selected;
+      const group = svgElement("g", {role: row.selectable ? "button" : "img", tabindex: row.selectable ? "0" : "-1", "aria-pressed": String(selected), "aria-label": `${row.longLabel || row.label}: ${currency.format(row.revenue)}${selected ? ". Valgt" : ""}`});
+      const rect = svgElement("rect", {
+        x, y, width: barWidth, height: Math.max(1, barHeight), rx: 3,
+        fill: selected ? colors.selected : row.selectable ? colors.primary : colors.grid,
+        stroke: selected ? colors.foreground : "none", "stroke-width": selected ? 2.5 : 0,
+        class: row.selectable ? "selectable-bar" : "empty-bar"
+      });
+      rect.append(svgElement("title"));
+      rect.firstChild.textContent = `${currency.format(row.revenue)} · ${number.format(row.units)} enheder`;
+      group.append(rect);
+      if (row.selectable) activate(group, () => options.onSelect(selected ? null : row.key));
+      svg.append(group);
+      if (index % options.labelEvery(width) === 0 || index === rows.length - 1) {
+        appendText(svg, row.label, x + barWidth / 2, height - 19, {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
+      }
+    });
+    appendText(svg, options.axis, margin.left + innerWidth / 2, height - 1, {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
+    container.replaceChildren(svg);
+  }
+
+  function horizontalChart(container, rows, options) {
+    const width = widthOf(container);
+    const labelWidth = Math.min(155, Math.max(98, width * 0.34));
+    const margin = {top: 7, right: 76, bottom: 7, left: labelWidth};
+    const rowHeight = 34;
+    const height = Math.max(116, rows.length * rowHeight + margin.top + margin.bottom);
+    const innerWidth = width - margin.left - margin.right;
+    const max = Math.max(...rows.map(row => Math.max(0, row.revenue)), 1);
+    const colors = palette();
+    const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": options.aria});
+    rows.forEach((row, index) => {
+      const y = margin.top + index * rowHeight;
+      const barWidth = innerWidth * Math.max(0, row.revenue) / max;
+      const selected = row.key === options.selected;
+      const label = row.label.length > (width < 480 ? 19 : 27) ? `${row.label.slice(0, width < 480 ? 18 : 26)}…` : row.label;
+      appendText(svg, label, margin.left - 9, y + 21, {"text-anchor": "end", fill: colors.foreground, class: "category-label"});
+      const group = svgElement("g", {role: "button", tabindex: "0", "aria-pressed": String(selected), "aria-label": `${row.label}: ${currency.format(row.revenue)}${selected ? ". Valgt" : ""}`});
+      const rect = svgElement("rect", {
+        x: margin.left, y: y + 5, width: Math.max(1, barWidth), height: 22, rx: 3,
+        fill: selected ? colors.selected : colors.primary,
+        stroke: selected ? colors.foreground : "none", "stroke-width": selected ? 2.5 : 0,
+        class: "selectable-bar"
+      });
+      const title = svgElement("title");
+      title.textContent = `${row.label} · ${currency.format(row.revenue)} · ${number.format(row.units)} enheder`;
+      rect.append(title);
+      group.append(rect);
+      activate(group, () => options.onSelect(selected ? null : row.key));
+      svg.append(group);
+      appendText(svg, currency.format(row.revenue), margin.left + barWidth + 7, y + 21, {fill: colors.muted, class: "value-label"});
+    });
+    if (!rows.length) {
+      appendText(svg, "Ingen salg matcher valget", 8, 38, {fill: colors.muted, class: "category-label"});
+    }
+    container.replaceChildren(svg);
+  }
+
+  function renderControls() {
+    const weekViewChoices = byId("week-view-modes");
+    if (weekViewChoices) {
+      weekViewChoices.replaceChildren(...[["week", "Uge"], ["weekday", "Ugedag"]].map(([value, label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `period-choice${weekView === value ? " active" : ""}`;
+        button.textContent = label;
+        button.setAttribute("aria-pressed", String(weekView === value));
+        button.onclick = () => { weekView = value; chooseDefaultPrimary(); render(); };
+        return button;
+      }));
+    }
+    const select = byId("year-select");
+    select.replaceChildren(...availableYears.map(value => {
+      const option = document.createElement("option");
+      option.value = value; option.textContent = value; option.selected = value === year;
+      return option;
+    }));
+    select.onchange = event => {
+      year = event.target.value;
+      if (mode === "daily") {
+        const candidate = `${year}-${month.slice(5)}`;
+        const yearMonths = [...new Set(metas.filter(meta => meta.calendarYear === year).map(meta => meta.month))];
+        month = yearMonths.includes(candidate) ? candidate : yearMonths.at(-1);
+      }
+      chooseDefaultPrimary();
+      render();
+    };
+    const monthChoices = byId("month-choices");
+    if (monthChoices) {
+      const monthsWithData = new Set(metas.map(meta => meta.month));
+      monthChoices.replaceChildren(...Array.from({length: 12}, (_, index) => {
+        const key = `${year}-${String(index + 1).padStart(2, "0")}`;
+        const button = document.createElement("button");
+        button.type = "button"; button.className = `period-choice${key === month ? " active" : ""}`;
+        button.textContent = monthShort.format(parseDate(`${key}-01`)).replace(".", "");
+        button.disabled = !monthsWithData.has(key); button.setAttribute("aria-pressed", String(key === month));
+        button.onclick = () => { month = key; chooseDefaultPrimary(); render(); };
+        return button;
+      }));
+    }
+    const weekdayChoices = byId("weekday-choices");
+    if (weekdayChoices) {
+      weekdayChoices.hidden = mode === "weeks" && weekView !== "weekday";
+      weekdayChoices.replaceChildren(...weekdayNames.map((name, index) => {
+        const value = index + 1;
+        const button = document.createElement("button");
+        button.type = "button"; button.className = `period-choice${value === weekday ? " active" : ""}`;
+        button.textContent = name.slice(0, 3); button.setAttribute("aria-label", name);
+        button.setAttribute("aria-pressed", String(value === weekday));
+        button.onclick = () => { weekday = value; chooseDefaultPrimary(); render(); };
+        return button;
+      }));
+    }
+    const eventTypeChoices = byId("event-type-choices");
+    if (eventTypeChoices) {
+      const labels = {
+        public_holiday: "Helligdage", day_off: "Fridage", observance: "Mærkedage",
+        school_holiday: "Skoleferier", football_screening: "Fodbold",
+        cultural_event: "Kultur", business_event: "Lokale events"
+      };
+      const types = [...new Set(eventRows.flatMap(event => event.types))];
+      eventTypeChoices.replaceChildren(...[null, ...types].map(value => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `period-choice${value === selectedEventType ? " active" : ""}`;
+        button.textContent = value === null ? "Alle" : (labels[value] || value.replaceAll("_", " "));
+        button.setAttribute("aria-pressed", String(value === selectedEventType));
+        button.onclick = () => {
+          selectedEventType = value;
+          if (value !== null && !eventRows.some(event => event.date.startsWith(`${year}-`) && event.types.includes(value))) {
+            year = eventRows.filter(event => event.types.includes(value)).at(-1)?.date.slice(0, 4) || year;
+          }
+          chooseDefaultPrimary();
+          render();
+        };
+        return button;
+      }));
+    }
+  }
+
+  function primaryRows(values) {
+    if (mode === "events") {
+      const availableDates = new Set(metas.map(meta => meta.date));
+      return eventRows
+        .filter(event => event.date.startsWith(`${year}-`) && availableDates.has(event.date))
+        .filter(event => selectedEventType === null || event.types.includes(selectedEventType))
+        .map(event => ({
+          key: event.date,
+          label: event.date.slice(8) + "/" + event.date.slice(5, 7),
+          longLabel: `${event.names}, ${fullDate.format(parseDate(event.date))}`,
+          selectable: true,
+          ...(values.get(event.date) || {revenue: 0, units: 0})
+        }));
+    }
+    if (mode === "daily") {
+      const [y, m] = month.split("-").map(Number);
+      const days = new Date(y, m, 0).getDate();
+      const available = new Set(metas.filter(meta => meta.month === month).map(meta => meta.date));
+      return Array.from({length: days}, (_, index) => {
+        const key = `${month}-${String(index + 1).padStart(2, "0")}`;
+        const value = values.get(key) || {revenue: 0, units: 0};
+        return {key, label: String(index + 1), longLabel: fullDate.format(parseDate(key)), selectable: available.has(key), ...value};
+      });
+    }
+    if (mode === "months") {
+      const available = new Set(metas.filter(meta => meta.calendarYear === year).map(meta => meta.month));
+      return Array.from({length: 12}, (_, index) => {
+        const key = `${year}-${String(index + 1).padStart(2, "0")}`;
+        const value = values.get(key) || {revenue: 0, units: 0};
+        return {key, label: monthShort.format(parseDate(`${key}-01`)).replace(".", ""), longLabel: monthLabel(key), selectable: available.has(key), ...value};
+      });
+    }
+    const available = new Map(metas.filter(inBase).map(meta => [meta.week, meta.date]));
+    return Array.from({length: 53}, (_, index) => {
+      const week = index + 1;
+      const key = weekView === "week" ? String(week) : available.get(week) || `week-${week}`;
+      const value = available.has(week) ? values.get(key) || {revenue: 0, units: 0} : {revenue: 0, units: 0};
+      const longLabel = !available.has(week) ? `Uge ${week}`
+        : weekView === "week" ? `ISO-uge ${week} i ${year}` : `Uge ${week}, ${fullDate.format(parseDate(key))}`;
+      return {key, label: String(week), longLabel, selectable: available.has(week), ...value};
+    });
+  }
+
+  function topRows(map, type, limit) {
+    const rows = [...map].map(([key, value]) => ({
+      key,
+      label: type === "product" ? (entities.find(entity => entity.key === key)?.name || key) : key,
+      ...value
+    })).sort((a, b) => b.revenue - a.revenue);
+    const selected = type === "product" ? selectedProduct : selectedGroup;
+    const top = rows.slice(0, limit);
+    if (selected && !top.some(row => row.key === selected)) {
+      const active = rows.find(row => row.key === selected);
+      if (active) top.splice(Math.max(0, top.length - 1), 1, active);
+    }
+    return top;
+  }
+
+  function renderHeader(aggregated) {
+    const baseRows = primaryRows(aggregated.primary);
+    const total = baseRows.reduce((sum, row) => sum + row.revenue, 0);
+    const activeDays = metas.filter(inBase).length;
+    if (mode === "daily") {
+      byId("report-title").textContent = monthLabel(month);
+      byId("coverage").textContent = month === raw.latestDate.slice(0, 7) ? `Data til og med ${fullDate.format(parseDate(raw.latestDate))}` : `${activeDays} salgsdage`;
+    } else if (mode === "months") {
+      byId("report-title").textContent = `Måneder i ${year}`;
+      byId("coverage").textContent = `${new Set(metas.filter(inBase).map(meta => meta.month)).size} måneder med data`;
+    } else if (mode === "events") {
+      byId("report-title").textContent = `Events og ferier i ${year}`;
+      byId("coverage").textContent = `${activeDays} eventdage med salgsdata`;
+    } else {
+      byId("report-title").textContent = weekView === "week" ? `Uger i ${year}` : `${weekdayNames[weekday - 1]}e i ${year}`;
+      byId("coverage").textContent = weekView === "week"
+        ? `${new Set(metas.filter(inBase).map(meta => meta.week)).size} uger med data`
+        : `${activeDays} ${weekdayPlural[weekday - 1]} med data`;
+      byId("primary-title").textContent = weekView === "week" ? "Omsætning pr. uge" : "Omsætning på ugedagen gennem årets uger";
+      const primaryDescription = byId("primary-description");
+      if (primaryDescription) primaryDescription.textContent = weekView === "week"
+        ? "Hver søjle samler alle salgsdage i én ISO-uge. Vælg eller fravælg en uge."
+        : "Hver søjle er den valgte ugedag i én ISO-uge. Vælg eller fravælg en uge.";
+      const groupDescription = byId("week-group-description");
+      if (groupDescription) groupDescription.textContent = weekView === "week"
+        ? "De produktgrupper der fylder mest i den valgte uge."
+        : "De produktgrupper der fylder mest på den valgte ugedag.";
+      const productDescription = byId("week-product-description");
+      if (productDescription) productDescription.textContent = weekView === "week"
+        ? "De produkter der fylder mest i den valgte uge."
+        : "De produkter der fylder mest på den valgte ugedag.";
+    }
+    byId("period-total").innerHTML = `<strong>${currency.format(total)}</strong><span>i grafen efter aktive filtre</span>`;
+  }
+
+  function renderSummary(summary) {
+    let period = mode === "weeks" ? (primary
+      ? weekView === "week" ? `ISO-uge ${primary} i ${year}` : fullDate.format(parseDate(primary))
+      : weekView === "week" ? `Alle uger i ${year}` : `Alle ${weekdayPlural[weekday - 1]} i ${year}`)
+      : mode === "months" ? (primary ? monthLabel(primary) : `Hele ${year}`)
+      : primary ? (mode === "events" ? `${eventByDate.get(primary)?.names || "Event"} · ${fullDate.format(parseDate(primary))}` : fullDate.format(parseDate(primary)))
+      : mode === "daily" ? monthLabel(month)
+      : mode === "events" ? `Alle events i ${year}` : `Alle ${weekdayPlural[weekday - 1]} i ${year}`;
+    const filters = [selectedGroup, selectedProduct && entities.find(entity => entity.key === selectedProduct)?.name,
+      selectedTime && (selectedTime.type === "hour" ? `kl. ${String(selectedTime.value).padStart(2, "0")}` : dayparts.find(part => part.key === selectedTime.value)?.label)
+    ].filter(Boolean);
+    byId("selected-summary").innerHTML = `
+      <div><span>Valgt periode</span><strong>${period}</strong></div>
+      <div><span>Nettoomsætning</span><strong>${currency.format(summary.revenue)}</strong></div>
+      <div><span>Enheder</span><strong>${number.format(summary.units)}</strong></div>
+      <div><span>Gns. købsværdi</span><strong>${summary.units ? purchaseValue.format(summary.revenue / summary.units) : "—"}</strong></div>
+      <div><span>Aktive detailfiltre</span><strong>${filters.length ? filters.join(" · ") : "Ingen"}</strong></div>`;
+  }
+
+  function renderWeather() {
+    const summary = aggregateWeather();
+    const coverage = byId("weather-coverage");
+    const container = byId("weather-summary");
+    const metricsContainer = byId("weather-metrics-chart");
+    if (!coverage || !container || !metricsContainer) return;
+    coverage.textContent = summary.hours ? `${summary.dates} dage · ${summary.hours} vejrtimer` : "Ingen vejrdata i valget";
+    if (!summary.hours) {
+      container.innerHTML = `<p class="weather-empty">Der er ingen historiske vejrmålinger for den valgte periode.</p>`;
+    } else {
+      const type = summary.thunder ? "Torden" : (weatherTypeLabels[summary.weatherType] || summary.weatherType || "Ukendt");
+      const metrics = [
+        ["Vejrtype", type, "mest udbredte forhold"],
+        ["Temperatur", `${decimal.format(summary.temperature)} °C`, "gennemsnit"],
+        ["Nedbør", `${decimal.format(summary.precipitation)} mm`, "samlet i valget"],
+        ["Solskin", `${decimal.format(summary.sunshineHours)} timer`, "kl. 08–22"],
+        ["Vind", `${decimal.format(summary.windSpeed)} km/t`, `vindstød op til ${decimal.format(summary.windGust)} km/t`],
+        ["Skydække", `${number.format(summary.cloudCover)} %`, "gennemsnit"]
+      ];
+      container.replaceChildren(...metrics.map(([label, value, context]) => {
+        const element = document.createElement("div");
+        element.className = "weather-stat";
+        element.innerHTML = `<span>${label}</span><strong>${value}</strong><small>${context}</small>`;
+        return element;
+      }));
+    }
+
+    const rows = selectedWeatherDates().map(date => {
+      const hours = weatherByDate.get(date) || [];
+      return {
+        date,
+        hours: hours.length,
+        sunshineHours: hours.reduce((sum, row) => sum + (row.sunshineSeconds || 0), 0) / 3600,
+        precipitation: hours.reduce((sum, row) => sum + (row.precipitation || 0), 0)
+      };
+    }).filter(row => row.hours);
+
+    if (!rows.length) {
+      metricsContainer.innerHTML = `<p class="weather-empty">Ingen dagsmålinger at vise.</p>`;
+      return;
+    }
+
+    const width = widthOf(metricsContainer);
+    const height = width < 520 ? 300 : 340;
+    const margin = {top: 54, right: width < 520 ? 48 : 66, bottom: 48, left: width < 520 ? 48 : 66};
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+    const step = innerWidth / rows.length;
+    const pairWidth = Math.min(step * 0.74, 36);
+    const gap = Math.max(1.5, Math.min(4, pairWidth * 0.12));
+    const barWidth = Math.max(2, (pairWidth - gap) / 2);
+    const sunMaximum = 15;
+    const rainMaximum = 40;
+    const sunY = value => margin.top + innerHeight * (1 - Math.min(value, sunMaximum) / sunMaximum);
+    const rainY = value => margin.top + innerHeight * (1 - Math.min(value, rainMaximum) / rainMaximum);
+    const colors = palette();
+    const svg = svgElement("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": `Dagsvejr for ${rows.length} dage kl. 08–22. Guld viser solskinstimer på en fast skala fra 0 til 15 timer, og blå viser regn på en fast skala fra 0 til 40 millimeter.`
+    });
+    const title = svgElement("title");
+    title.textContent = "Solskinstimer og regn pr. dag";
+    svg.append(title);
+
+    const legendY = 17;
+    svg.append(svgElement("rect", {x: margin.left, y: legendY - 9, width: 13, height: 10, rx: 2, fill: colors.weatherSun}));
+    appendText(svg, "Solskinstimer", margin.left + 19, legendY, {fill: colors.foreground, class: "axis-label"});
+    const rainLegendX = margin.left + (width < 520 ? 108 : 132);
+    svg.append(svgElement("rect", {x: rainLegendX, y: legendY - 9, width: 13, height: 10, rx: 2, fill: colors.weatherRain}));
+    appendText(svg, "Regn", rainLegendX + 19, legendY, {fill: colors.foreground, class: "axis-label"});
+
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const y = margin.top + innerHeight * (1 - tick / 4);
+      svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: y, y2: y, stroke: colors.grid, "stroke-width": 1}));
+      appendText(svg, decimal.format(sunMaximum * tick / 4), margin.left - 7, y + 4, {"text-anchor": "end", fill: colors.muted, class: "axis-label"});
+      appendText(svg, decimal.format(rainMaximum * tick / 4), width - margin.right + 7, y + 4, {"text-anchor": "start", fill: colors.muted, class: "axis-label"});
+    }
+    appendText(svg, "Soltimer", margin.left, margin.top - 13, {fill: colors.muted, class: "axis-label"});
+    appendText(svg, "Regn (mm)", width - margin.right, margin.top - 13, {"text-anchor": "end", fill: colors.muted, class: "axis-label"});
+
+    const labelEvery = width < 520 ? Math.max(1, Math.ceil(rows.length / 5)) : Math.max(1, Math.ceil(rows.length / 12));
+    rows.forEach((row, index) => {
+      const center = margin.left + step * (index + 0.5);
+      const sunX = center - gap / 2 - barWidth;
+      const rainX = center + gap / 2;
+      const sunTop = sunY(row.sunshineHours);
+      const rainTop = rainY(row.precipitation);
+      const sunBar = svgElement("rect", {x: sunX, y: sunTop, width: barWidth, height: Math.max(1, margin.top + innerHeight - sunTop), rx: 2, fill: colors.weatherSun, class: "weather-sun-bar"});
+      const sunTitle = svgElement("title");
+      sunTitle.textContent = `${fullDate.format(parseDate(row.date))}: ${decimal.format(row.sunshineHours)} soltimer`;
+      sunBar.append(sunTitle);
+      svg.append(sunBar);
+      if (row.sunshineHours > sunMaximum) svg.append(svgElement("line", {x1: sunX, x2: sunX + barWidth, y1: margin.top, y2: margin.top, stroke: colors.foreground, "stroke-width": 2, class: "weather-overflow-marker"}));
+      const rainBar = svgElement("rect", {x: rainX, y: rainTop, width: barWidth, height: Math.max(1, margin.top + innerHeight - rainTop), rx: 2, fill: colors.weatherRain, class: "weather-rain-bar"});
+      const rainTitle = svgElement("title");
+      rainTitle.textContent = `${fullDate.format(parseDate(row.date))}: ${decimal.format(row.precipitation)} mm regn`;
+      rainBar.append(rainTitle);
+      svg.append(rainBar);
+      if (row.precipitation > rainMaximum) svg.append(svgElement("line", {x1: rainX, x2: rainX + barWidth, y1: margin.top, y2: margin.top, stroke: colors.foreground, "stroke-width": 2, class: "weather-overflow-marker"}));
+      if (index % labelEvery === 0 || index === rows.length - 1) {
+        appendText(svg, `${row.date.slice(8, 10)}/${row.date.slice(5, 7)}`, center, height - 17, {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
+      }
+    });
+
+    metricsContainer.replaceChildren(svg);
+  }
+
+  function render() {
+    renderControls();
+    const aggregated = aggregate();
+    renderHeader(aggregated);
+    const mainRows = primaryRows(aggregated.primary);
+    verticalChart(byId("primary-chart"), mainRows, {
+      selected: primary,
+      aria: mode === "daily" ? "Daglig omsætning" : mode === "months" ? "Omsætning pr. måned" : mode === "events" ? "Omsætning på eventdage" : weekView === "week" ? "Omsætning pr. ISO-uge" : "Omsætning på den valgte ugedag gennem årets uger",
+      axis: mode === "daily" ? "Dag i måneden" : mode === "months" ? "Måned" : mode === "events" ? "Eventdato" : "ISO-uge",
+      labelEvery: width => mode === "weeks" ? (width < 520 ? 5 : 2) : mode === "daily" ? (width < 520 ? 5 : 2) : mode === "events" ? (width < 520 ? 2 : 1) : (width < 520 ? 2 : 1),
+      onSelect: value => { primary = value; render(); }
+    });
+    renderSummary(aggregated.summary);
+    horizontalChart(byId("group-chart"), topRows(aggregated.groups, "group", 8), {
+      selected: selectedGroup, aria: "Produktgrupper efter omsætning",
+      onSelect: value => { selectedGroup = value; render(); }
+    });
+    horizontalChart(byId("product-chart"), topRows(aggregated.products, "product", 10), {
+      selected: selectedProduct, aria: "Særlige produkter efter omsætning",
+      onSelect: value => { selectedProduct = value; render(); }
+    });
+    const hourRows = Array.from({length: 24}, (_, hour) => ({
+      key: hour, label: String(hour).padStart(2, "0"), selectable: (aggregated.hours.get(hour)?.revenue || 0) !== 0,
+      ...(aggregated.hours.get(hour) || {revenue: 0, units: 0})
+    }));
+    verticalChart(byId("hour-chart"), hourRows, {
+      selected: selectedTime?.type === "hour" ? selectedTime.value : null,
+      aria: "Omsætning pr. klokkeslæt", axis: "Klokkeslæt", labelEvery: width => width < 520 ? 3 : 2,
+      onSelect: value => { selectedTime = value === null ? null : {type: "hour", value}; render(); }
+    });
+    const partRows = dayparts.map(part => ({
+      key: part.key, label: part.label, longLabel: `${part.label}, ${part.range}`, selectable: (aggregated.parts.get(part.key)?.revenue || 0) !== 0,
+      ...(aggregated.parts.get(part.key) || {revenue: 0, units: 0})
+    }));
+    verticalChart(byId("daypart-chart"), partRows, {
+      selected: selectedTime?.type === "part" ? selectedTime.value : null,
+      aria: "Omsætning fordelt på dagens dele", axis: "Del af dagen", labelEvery: () => 1,
+      onSelect: value => { selectedTime = value === null ? null : {type: "part", value}; render(); }
+    });
+    renderWeather();
+  }
+
+  const observer = new ResizeObserver(entries => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(render);
+  });
+  observer.observe(document.querySelector("#observablehq-main"));
+  render();
+  return {render};
+}

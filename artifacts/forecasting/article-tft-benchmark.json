@@ -1,0 +1,404 @@
+{
+  "design": {
+    "origins": [
+      "2026-05-22",
+      "2026-06-07",
+      "2026-06-23"
+    ],
+    "horizon_days": 16,
+    "training_window_days": 730,
+    "neural_max_steps": 100,
+    "weather_source": "observed_oracle",
+    "missing_training_days": "weekday-median imputation; never scored"
+  },
+  "summary": [
+    {
+      "model": "tft",
+      "observations": 47,
+      "wape": 0.1670692378913765,
+      "mae": 8266.040498670212,
+      "bias": 0.006842738364672279,
+      "staffing_hours_mae": 13.776734164450353
+    }
+  ],
+  "failures": [],
+  "predictions": [
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-22",
+      "actual": 44382.8,
+      "predicted": 52563.984375
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-23",
+      "actual": 67383.05,
+      "predicted": 62989.34375
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-24",
+      "actual": 68322.55,
+      "predicted": 63256.6171875
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-25",
+      "actual": 64378.5,
+      "predicted": 61570.6640625
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-26",
+      "actual": 51229.1,
+      "predicted": 59641.6953125
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-27",
+      "actual": 49190.0,
+      "predicted": 60307.8984375
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-28",
+      "actual": 63838.5,
+      "predicted": 63634.8515625
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-29",
+      "actual": 69080.08,
+      "predicted": 63294.7734375
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-30",
+      "actual": 56852.05,
+      "predicted": 61936.359375
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-05-31",
+      "actual": 42492.1,
+      "predicted": 49890.1796875
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-01",
+      "actual": 36707.9,
+      "predicted": 39414.35546875
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-02",
+      "actual": 62146.85,
+      "predicted": 53877.3984375
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-03",
+      "actual": 33683.18,
+      "predicted": 31874.12109375
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-04",
+      "actual": 34098.25,
+      "predicted": 32689.462890625
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-05",
+      "actual": 57381.98,
+      "predicted": 60433.515625
+    },
+    {
+      "model": "tft",
+      "fold": 3,
+      "origin": "2026-05-22",
+      "target_date": "2026-06-06",
+      "actual": 75398.95,
+      "predicted": 62291.77734375
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-07",
+      "actual": 36709.15,
+      "predicted": 46170.32421875
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-08",
+      "actual": 52122.0,
+      "predicted": 41268.15625
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-09",
+      "actual": 29323.13,
+      "predicted": 32426.853515625
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-10",
+      "actual": 47738.12,
+      "predicted": 52189.421875
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-11",
+      "actual": 38593.18,
+      "predicted": 52862.03125
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-12",
+      "actual": 45921.68,
+      "predicted": 42663.8046875
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-13",
+      "actual": 27249.43,
+      "predicted": 42739.09375
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-14",
+      "actual": 32806.83,
+      "predicted": 44308.47265625
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-15",
+      "actual": 29588.9,
+      "predicted": 39374.0078125
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-16",
+      "actual": 40835.15,
+      "predicted": 25943.384765625
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-17",
+      "actual": 40616.8,
+      "predicted": 48408.09375
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-18",
+      "actual": 69826.5,
+      "predicted": 61346.15234375
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-19",
+      "actual": 75718.3,
+      "predicted": 64780.28125
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-20",
+      "actual": 50043.63,
+      "predicted": 55084.4453125
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-21",
+      "actual": 56918.75,
+      "predicted": 58877.31640625
+    },
+    {
+      "model": "tft",
+      "fold": 4,
+      "origin": "2026-06-07",
+      "target_date": "2026-06-22",
+      "actual": 60869.5,
+      "predicted": 53096.421875
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-24",
+      "actual": 75358.5,
+      "predicted": 65947.796875
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-25",
+      "actual": 71527.2,
+      "predicted": 68067.9609375
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-26",
+      "actual": 64965.08,
+      "predicted": 70021.1875
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-27",
+      "actual": 39028.78,
+      "predicted": 68284.625
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-28",
+      "actual": 42175.35,
+      "predicted": 63285.765625
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-29",
+      "actual": 54751.0,
+      "predicted": 40231.7734375
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-06-30",
+      "actual": 64393.9,
+      "predicted": 42422.1875
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-01",
+      "actual": 60737.85,
+      "predicted": 49440.5703125
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-02",
+      "actual": 18591.95,
+      "predicted": 23621.59375
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-03",
+      "actual": 19175.56,
+      "predicted": 31837.255859375
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-04",
+      "actual": 48229.95,
+      "predicted": 44682.10546875
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-05",
+      "actual": 45911.11,
+      "predicted": 43474.890625
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-06",
+      "actual": 23539.51,
+      "predicted": 18903.34765625
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-07",
+      "actual": 24739.9,
+      "predicted": 25030.01953125
+    },
+    {
+      "model": "tft",
+      "fold": 5,
+      "origin": "2026-06-23",
+      "target_date": "2026-07-08",
+      "actual": 60834.04,
+      "predicted": 44862.37890625
+    }
+  ],
+  "elapsed_seconds": 32.069343584007584
+}
