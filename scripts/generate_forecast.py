@@ -8,7 +8,6 @@ from pathlib import Path
 from cafecaster.config import EnrichmentSettings
 from cafecaster.model_registry import (
     load_current_model,
-    model_needs_retraining,
     predict_dayparts_from_registry,
     predict_from_registry,
     train_model_registry,
@@ -44,14 +43,15 @@ def main() -> None:
         settings.db_path.parent / "forecast" / "latest.json",
     ))
     with Warehouse(settings.db_path) as warehouse:
-        if args.retrain or model_needs_retraining(
-            model_dir, as_of=__import__("datetime").date.today()
-        ):
+        if args.retrain:
             metadata = train_model_registry(warehouse.connection, model_dir)
         else:
             metadata = load_current_model(model_dir)
         if metadata is None:
-            raise RuntimeError("Modelregistret kunne ikke aktiveres")
+            raise RuntimeError(
+                "Modelregistret mangler en aktiv model; træn lokalt med "
+                "scripts/train_models.py"
+            )
         signature = forecast_signature(warehouse.connection, metadata["model_id"])
         payload = None if args.force else load_cached_forecast(output, signature)
         if payload is None:

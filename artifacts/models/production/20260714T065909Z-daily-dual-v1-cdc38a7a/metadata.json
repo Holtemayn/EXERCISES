@@ -1,0 +1,59 @@
+{
+  "model_id": "20260714T065909Z-daily-dual-v1-cdc38a7a",
+  "model_directory": "20260714T065909Z-daily-dual-v1-cdc38a7a",
+  "model_version": "daily-dual-v1",
+  "trained_at": "2026-07-14T06:59:09.024633+00:00",
+  "trained_through": "2026-07-12",
+  "training_start": "2024-07-13",
+  "training_window_days": 730,
+  "horizon_days": 16,
+  "xgb": {
+    "parameters": {
+      "objective": "reg:squarederror",
+      "learning_rate": 0.01,
+      "n_estimators": 1800,
+      "max_depth": 4,
+      "min_child_weight": 10.0,
+      "subsample": 0.8,
+      "colsample_bytree": 0.65,
+      "reg_alpha": 5.0,
+      "reg_lambda": 100.0
+    },
+    "label": "XGBoost",
+    "role": "Produktionskandidat",
+    "version": "xgb-tuned-v1",
+    "latest_holdout_mae": 8723.8645,
+    "latest_holdout_wape": 0.178421
+  },
+  "tft": {
+    "parameters": {
+      "input_size": 168,
+      "hidden_size": 16,
+      "attention_head_size": 2,
+      "hidden_continuous_size": 16,
+      "dropout": 0.2,
+      "learning_rate": 0.002,
+      "max_steps": 500,
+      "random_seed": 2026
+    },
+    "label": "TFT",
+    "role": "Challenger",
+    "version": "tft-tuned-v1",
+    "latest_holdout_mae": 10025.1712,
+    "latest_holdout_wape": 0.205036
+  },
+  "daypart_xgb": {
+    "observations": 2006,
+    "parameters": {
+      "objective": "reg:squarederror",
+      "learning_rate": 0.03,
+      "n_estimators": 600,
+      "max_depth": 3,
+      "min_child_weight": 10.0,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "reg_alpha": 1.0,
+      "reg_lambda": 10.0
+    }
+  }
+}

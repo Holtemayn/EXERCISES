@@ -36,6 +36,13 @@ from .sync import backfill_sales, sync_products, sync_sales
 COPENHAGEN = ZoneInfo("Europe/Copenhagen")
 
 
+def _training_allowed(force_retrain: bool) -> bool:
+    if force_retrain:
+        return True
+    value = os.getenv("CAFECASTER_ALLOW_TRAINING", "false").strip().lower()
+    return value in {"1", "true", "yes", "on"}
+
+
 def runtime_paths(db_path: Path) -> tuple[Path, Path]:
     model_dir = Path(os.getenv(
         "CAFECASTER_MODEL_DIR", db_path.parent / "models"
@@ -220,15 +227,21 @@ def run_daily_pipeline(
                 _record_started(warehouse.connection, run_id, now.astimezone(timezone.utc))
                 if sync:
                     details["sync"] = sync_sources(warehouse, now=now)
-                retrained = model_needs_retraining(
+                retraining_due = model_needs_retraining(
                     model_dir, as_of=now.date(), force=force_retrain
                 )
-                metadata = (
-                    train_model_registry(warehouse.connection, model_dir)
-                    if retrained else load_current_model(model_dir)
-                )
+                training_allowed = _training_allowed(force_retrain)
+                metadata = load_current_model(model_dir)
+                retrained = False
+                if retraining_due and training_allowed:
+                    metadata = train_model_registry(warehouse.connection, model_dir)
+                    retrained = True
                 if metadata is None:
-                    raise RuntimeError("Modelregistret mangler en aktiv model")
+                    raise RuntimeError(
+                        "Modelregistret mangler en aktiv model. Træn lokalt med "
+                        "scripts/train_models.py og deploy modelbundlet; Railway "
+                        "træner ikke modeller som standard."
+                    )
                 future, xgb_values, tft_values, metadata = predict_from_registry(
                     warehouse.connection, model_dir
                 )
@@ -244,6 +257,8 @@ def run_daily_pipeline(
                 _store_forecasts(warehouse.connection, payload, dayparts)
                 details.update({
                     "retrained": retrained,
+                    "retraining_due": retraining_due,
+                    "training_allowed": training_allowed,
                     "forecast_from": payload["forecast_from"],
                     "forecast_through": payload["forecast_through"],
                     "forecast_path": str(forecast_path),

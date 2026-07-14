@@ -18,10 +18,12 @@ RUN npm --prefix dashboard ci --omit=dev
 COPY dashboard ./dashboard
 COPY scripts ./scripts
 COPY docs ./docs
+COPY artifacts/models/production ./models
 
 ENV CAFECASTER_DB_PATH=/app/data/cafecaster.duckdb \
-    CAFECASTER_MODEL_DIR=/app/data/models \
+    CAFECASTER_MODEL_DIR=/app/models \
     CAFECASTER_FORECAST_PATH=/app/data/forecast/latest.json \
+    CAFECASTER_ALLOW_TRAINING=false \
     PYTHONUNBUFFERED=1
 
 EXPOSE 3000
