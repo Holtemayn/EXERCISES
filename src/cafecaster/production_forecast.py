@@ -13,7 +13,7 @@ from .forecasting import DailyDemand, TrainingWindowModel, XGBDemandModel, load_
 from .summer_forecast import is_summer_date
 
 
-HORIZON_DAYS = 16
+HORIZON_DAYS = 15
 TRAINING_WINDOW_DAYS = 730
 MODEL_VERSION = "daily-triple-v1"
 XGB_VERSION = "xgb-tuned-v1"
@@ -48,6 +48,9 @@ MODEL_EVALUATION = {
         "label": "Hovedforecast-XGB",
         "role": "Hovedforecast",
         "version": XGB_VERSION,
+        "average_mae": 5227.1784,
+        "average_wape": 0.193959,
+        "average_evaluation": "10 tidsserie-folds",
         "latest_holdout_mae": 7782.6259,
         "latest_holdout_wape": 0.169064,
     },
@@ -55,6 +58,9 @@ MODEL_EVALUATION = {
         "label": "Sommer-XGB",
         "role": "Sommerspecialist · 15. apr.–15. sep.",
         "version": SUMMER_XGB_VERSION,
+        "average_mae": 6638.0868,
+        "average_wape": 0.144201,
+        "average_evaluation": "14 balancerede sommer-folds",
         "latest_holdout_mae": 6638.0868,
         "latest_holdout_wape": 0.144201,
     },
@@ -62,6 +68,9 @@ MODEL_EVALUATION = {
         "label": "TFT-alternativ",
         "role": "Alternativt forecast",
         "version": TFT_VERSION,
+        "average_mae": 4536.2142,
+        "average_wape": 0.184640,
+        "average_evaluation": "8 tidsserie-folds",
         "latest_holdout_mae": 10025.1712,
         "latest_holdout_wape": 0.205036,
     },
@@ -183,7 +192,7 @@ def _impute_training_target(frame):
 
 
 def forecast_tft(train, future, parameters: dict[str, Any] = TFT_PARAMETERS) -> np.ndarray:
-    """Fit the frozen tuned TFT profile and return one 16-day point forecast."""
+    """Fit the frozen tuned TFT profile and return one 15-day point forecast."""
     import lightning.pytorch as pl
     from pytorch_forecasting import TimeSeriesDataSet, TemporalFusionTransformer
     from pytorch_forecasting.data import GroupNormalizer

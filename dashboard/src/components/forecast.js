@@ -139,15 +139,57 @@ function renderHistory(data) {
   container.innerHTML = `<div class="forecast-history-scroll"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Søjlediagram med 1-, 3- og 10-dages forecasts sammenlignet med faktisk omsætning">${grid}${groups}</svg></div>`;
 }
 
+function renderForecastComparison(days) {
+  const container = byId("forecast-comparison-chart");
+  const series = [
+    {key: "xgb", label: "Hovedforecast-XGB", className: "xgb"},
+    {key: "summer_xgb", label: "Sommer-XGB", className: "summer-xgb"},
+    {key: "tft", label: "TFT-alternativ", className: "tft"}
+  ];
+  const values = days.flatMap(day => series.map(item => day[item.key]).filter(value => value != null));
+  if (!values.length) {
+    container.innerHTML = `<p class="staffing-empty">Forecastdata afventer.</p>`;
+    return;
+  }
+  const maxValue = Math.max(...values, 1) * 1.12;
+  const width = Math.max(1040, days.length * 78);
+  const height = 420;
+  const margin = {top: 24, right: 18, bottom: 64, left: 68};
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const groupWidth = plotWidth / days.length;
+  const barWidth = Math.min(18, Math.max(8, (groupWidth - 14) / 3));
+  const barsWidth = barWidth * 3 + 6;
+  const y = value => margin.top + plotHeight - value / maxValue * plotHeight;
+  const grid = Array.from({length: 5}, (_, index) => {
+    const value = maxValue * index / 4;
+    const position = y(value);
+    return `<line x1="${margin.left}" x2="${width - margin.right}" y1="${position}" y2="${position}" class="forecast-comparison-grid"/><text x="${margin.left - 10}" y="${position + 4}" text-anchor="end" class="forecast-comparison-axis">${integer.format(value / 1000)}k</text>`;
+  }).join("");
+  const groups = days.map((day, dayIndex) => {
+    const start = margin.left + dayIndex * groupWidth + (groupWidth - barsWidth) / 2;
+    const bars = series.map((item, seriesIndex) => {
+      const value = day[item.key];
+      if (value == null) return "";
+      const x = start + seriesIndex * (barWidth + 3);
+      const top = y(value);
+      return `<rect x="${x}" y="${top}" width="${barWidth}" height="${margin.top + plotHeight - top}" rx="2" class="forecast-comparison-bar ${item.className}"><title>${fullDate.format(parseDate(day.date))} · ${item.label}: ${currency.format(value)}</title></rect>`;
+    }).join("");
+    const center = margin.left + (dayIndex + 0.5) * groupWidth;
+    return `${bars}<text x="${center}" y="${height - 34}" text-anchor="middle" class="forecast-comparison-date">${dayMonth.format(parseDate(day.date))}</text>`;
+  }).join("");
+  container.innerHTML = `<div class="forecast-comparison-scroll"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Søjlediagram der sammenligner de tre forecasts for hver dato">${grid}${groups}</svg></div>`;
+}
+
 export function createForecastCalendar(data) {
-  const days = data.days || [];
+  const days = (data.days || []).slice(0, 15);
   if (!days.length) {
     byId("forecast-calendar").innerHTML = `<p class="staffing-empty">Intet forecast er tilgængeligt.</p>`;
     return;
   }
   let selectedDate = days[0].date;
 
-  byId("forecast-title").textContent = `${dayMonth.format(parseDate(data.forecast_from))}–${dayMonth.format(parseDate(data.forecast_through))}`;
+  byId("forecast-title").textContent = `${dayMonth.format(parseDate(days[0].date))}–${dayMonth.format(parseDate(days[days.length - 1].date))}`;
   byId("forecast-coverage").textContent = `Vejr kørt ${dateTime.format(new Date(data.weather_run_at))} · trænet t.o.m. ${dayMonth.format(parseDate(data.training_through))}`;
 
   function renderSummary() {
@@ -157,15 +199,29 @@ export function createForecastCalendar(data) {
     const summerTotal = summerDays.reduce((total, day) => total + day.summer_xgb, 0);
     const tftTotal = days.reduce((total, day) => total + day.tft, 0);
     const spread = mean(days.map(day => Math.max(...modelValues(day)) - Math.min(...modelValues(day))));
-    const xgb = {...data.models.xgb, label: "Hovedforecast-XGB", role: "Hovedforecast"};
-    const summer = data.models.summer_xgb || {
-      label: "Sommer-XGB", role: "Afventer næste forecastkørsel", latest_holdout_mae: 6638.0868
+    const xgb = {
+      ...data.models.xgb, label: "Hovedforecast-XGB", role: "Hovedforecast",
+      average_mae: data.models.xgb.average_mae ?? 5227.1784,
+      average_evaluation: data.models.xgb.average_evaluation ?? "10 tidsserie-folds"
     };
-    const tft = {...data.models.tft, label: "TFT-alternativ", role: "Alternativt forecast"};
+    const summerSource = data.models.summer_xgb || {
+      label: "Sommer-XGB", role: "Afventer næste forecastkørsel",
+      average_mae: 6638.0868, average_evaluation: "14 balancerede sommer-folds"
+    };
+    const summer = {
+      ...summerSource,
+      average_mae: summerSource.average_mae ?? 6638.0868,
+      average_evaluation: summerSource.average_evaluation ?? "14 balancerede sommer-folds"
+    };
+    const tft = {
+      ...data.models.tft, label: "TFT-alternativ", role: "Alternativt forecast",
+      average_mae: data.models.tft.average_mae ?? 4536.2142,
+      average_evaluation: data.models.tft.average_evaluation ?? "8 tidsserie-folds"
+    };
     byId("forecast-summary").innerHTML = `
-      <article class="forecast-stat xgb"><span>${xgb.label}</span><strong>${currency.format(xgbTotal)}</strong><small>${xgb.role} · holdout MAE ${currency.format(xgb.latest_holdout_mae)}</small></article>
-      <article class="forecast-stat summer-xgb"><span>${summer.label}</span><strong>${summerDays.length ? currency.format(summerTotal) : hasSummerForecast ? "Uden for sæson" : "Afventer næste kørsel"}</strong><small>${summer.role} · ${summerDays.length}/${days.length} dage · holdout MAE ${currency.format(summer.latest_holdout_mae)}</small></article>
-      <article class="forecast-stat tft"><span>${tft.label}</span><strong>${currency.format(tftTotal)}</strong><small>${tft.role} · holdout MAE ${currency.format(tft.latest_holdout_mae)}</small></article>
+      <article class="forecast-stat xgb"><span>${xgb.label}</span><strong>${currency.format(xgbTotal)}</strong><small>${xgb.role} · gns. CV-MAE ${currency.format(xgb.average_mae)} · ${xgb.average_evaluation}</small></article>
+      <article class="forecast-stat summer-xgb"><span>${summer.label}</span><strong>${summerDays.length ? currency.format(summerTotal) : hasSummerForecast ? "Uden for sæson" : "Afventer næste kørsel"}</strong><small>${summer.role} · ${summerDays.length}/${days.length} dage · gns. CV-MAE ${currency.format(summer.average_mae)} · ${summer.average_evaluation}</small></article>
+      <article class="forecast-stat tft"><span>${tft.label}</span><strong>${currency.format(tftTotal)}</strong><small>${tft.role} · gns. CV-MAE ${currency.format(tft.average_mae)} · ${tft.average_evaluation}</small></article>
       <article class="forecast-stat"><span>Gns. modelspænd pr. dag</span><strong>${currency.format(spread)}</strong><small>Afstand mellem laveste og højeste punktprognose</small></article>`;
   }
 
@@ -237,6 +293,7 @@ export function createForecastCalendar(data) {
 
   renderSummary();
   renderCalendar();
+  renderForecastComparison(days);
   renderDetail();
   renderHistory(data);
 }

@@ -14,7 +14,7 @@ the models.
 Every day at 04:15 Europe/Copenhagen, one sequential pipeline:
 
 1. syncs the OnlinePOS product catalogue and incremental sales;
-2. syncs the Danish calendar, available observed weather and the latest 16-day
+2. syncs the Danish calendar, available observed weather and the latest 15-day
    Open-Meteo forecast;
 3. syncs Planday from 28 days back through 28 days ahead when Planday variables
    are configured;

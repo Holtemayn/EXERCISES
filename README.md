@@ -248,7 +248,7 @@ the two-year XGBoost weather-oracle MAE from 5,758 to 5,615 DKK.
 
 ### Forecast dashboard
 
-Generate the current 16-day XGBoost and TFT forecast from the latest stored
+Generate the current 15-day XGBoost and TFT forecast from the latest stored
 Open-Meteo run:
 
 ```bash

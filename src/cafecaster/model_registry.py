@@ -486,10 +486,13 @@ def predict_from_registry(
     if metadata is None:
         raise FileNotFoundError("Ingen aktiv model i modelregistret")
     history = load_daily_demand(connection)
-    future = load_future_demand(connection)
-    if len(future) != HORIZON_DAYS:
+    model_horizon = max(
+        HORIZON_DAYS, int(metadata.get("horizon_days", HORIZON_DAYS))
+    )
+    future = load_future_demand(connection, limit=model_horizon)
+    if len(future) != model_horizon:
         raise ValueError(
-            f"Forventede {HORIZON_DAYS} forecastdage, men fandt {len(future)}"
+            f"Forventede {model_horizon} modeldage, men fandt {len(future)}"
         )
     directory = registry / metadata["model_directory"]
     # Keep native runtimes ordered consistently with training.
@@ -498,11 +501,16 @@ def predict_from_registry(
     summer_xgb_values, summer_xgb_explanations = _predict_summer_xgb(
         history, future, metadata, directory
     )
-    return future, xgb_values, summer_xgb_values, tft_values, metadata, {
-        "xgb": xgb_explanations,
-        "summer_xgb": summer_xgb_explanations,
-        "tft": tft_explanations,
-    }
+    public_slice = slice(0, HORIZON_DAYS)
+    return (
+        future[public_slice], xgb_values[public_slice],
+        summer_xgb_values[public_slice], tft_values[public_slice], metadata,
+        {
+            "xgb": xgb_explanations[public_slice],
+            "summer_xgb": summer_xgb_explanations[public_slice],
+            "tft": tft_explanations[public_slice],
+        },
+    )
 
 
 def predict_dayparts_from_registry(

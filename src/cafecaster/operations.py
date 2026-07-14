@@ -252,7 +252,7 @@ def sync_sources(
         observed_weather = sync_historical_weather(
             weather_client, warehouse, archive_start, archive_end
         )
-    forecast_weather = sync_weather_forecast(weather_client, warehouse, 16)
+    forecast_weather = sync_weather_forecast(weather_client, warehouse, 15)
 
     planday = None
     if _planday_available():
