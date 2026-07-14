@@ -62,7 +62,7 @@ def grouped_summary(predictions: list[dict], dates: tuple[date, ...]) -> list[di
             predicted = np.asarray([row["predicted"] for row in selected])
             result.append({
                 "cycle": cycle, "model": model, "observations": len(selected),
-                **metrics(actual, predicted, 600.0),
+                **metrics(actual, predicted, 800.0),
             })
     return result
 

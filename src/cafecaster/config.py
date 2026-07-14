@@ -113,6 +113,6 @@ class PlandaySettings:
             api_base_url=os.getenv("PLANDAY_API_BASE_URL", "https://openapi.planday.com").rstrip("/"),
             token_url=os.getenv("PLANDAY_TOKEN_URL", "https://id.planday.com/connect/token"),
             revenue_per_staff_hour_target=float(
-                os.getenv("STAFFING_REVENUE_PER_HOUR_TARGET", "600")
+                os.getenv("STAFFING_REVENUE_PER_HOUR_TARGET", "800")
             ),
         )

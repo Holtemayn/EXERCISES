@@ -78,7 +78,7 @@ def main() -> None:
     selected = backtest_folds(
         walk_forward_folds(rows, selected_dates),
         models(),
-        BacktestConfig(horizon_days=1, staffing_target=600.0),
+        BacktestConfig(horizon_days=1, staffing_target=800.0),
     )
     historical = backtest_folds(
         random_origin_folds(
@@ -90,7 +90,7 @@ def main() -> None:
             seed=42,
         ),
         models(),
-        BacktestConfig(horizon_days=16, staffing_target=600.0),
+        BacktestConfig(horizon_days=16, staffing_target=800.0),
     )
     multiplicative = MultiplicativeWeatherModel(
         annual_fourier_order=3,

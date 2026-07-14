@@ -164,7 +164,7 @@ def evaluate_tft(rows, folds, parameters: dict, max_steps: int, *, keep_predicti
     actual = np.concatenate(actual_parts)
     predicted = np.concatenate(prediction_parts)
     return {
-        "observations": len(actual), **metrics(actual, predicted, 600.0),
+        "observations": len(actual), **metrics(actual, predicted, 800.0),
         "predictions": predictions if keep_predictions else None,
     }
 

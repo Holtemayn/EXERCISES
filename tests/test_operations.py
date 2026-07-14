@@ -6,6 +6,7 @@ from cafecaster.operations import (
     _forecast_generated_on,
     _store_forecasts,
     _training_allowed,
+    build_dashboard_from_state,
     run_daily_pipeline,
 )
 from cafecaster.storage import Warehouse
@@ -35,6 +36,33 @@ def test_training_is_never_allowed_on_railway(monkeypatch) -> None:
 
     assert _training_allowed(False) is False
     assert _training_allowed(True) is False
+
+
+def test_dashboard_startup_applies_configured_staffing_target(
+    monkeypatch, tmp_path
+) -> None:
+    database = tmp_path / "startup.duckdb"
+    forecast = tmp_path / "forecast.json"
+    forecast.write_text("{}", encoding="utf-8")
+    with Warehouse(database) as warehouse:
+        warehouse.connection.execute("""
+            UPDATE staffing_rules SET revenue_per_staff_hour_target = 600
+            WHERE rule_set_id = 'default'
+        """)
+    monkeypatch.setenv("CAFECASTER_DB_PATH", str(database))
+    monkeypatch.setenv("CAFECASTER_FORECAST_PATH", str(forecast))
+    monkeypatch.setenv("STAFFING_REVENUE_PER_HOUR_TARGET", "800")
+    monkeypatch.setattr("cafecaster.operations._build_dashboard", lambda *args: None)
+
+    result = build_dashboard_from_state()
+
+    with Warehouse(database) as warehouse:
+        target = warehouse.connection.execute("""
+            SELECT revenue_per_staff_hour_target FROM staffing_rules
+            WHERE rule_set_id = 'default'
+        """).fetchone()[0]
+    assert target == 800
+    assert result["staffing_target"] == "800.0"
 
 
 def test_forecast_runs_are_kept_as_separate_historical_batches(tmp_path) -> None:

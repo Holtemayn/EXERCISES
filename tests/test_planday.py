@@ -37,7 +37,7 @@ def test_planday_first_sync_backfills_then_switches_to_rolling_window(
         )
 
 
-def test_staffing_view_splits_shift_and_calculates_600_target(tmp_path) -> None:
+def test_staffing_view_splits_shift_and_calculates_800_target(tmp_path) -> None:
     with Warehouse(tmp_path / "planday.duckdb") as warehouse:
         warehouse.upsert_sales([{
             "id": 1,
@@ -73,9 +73,9 @@ def test_staffing_view_splits_shift_and_calculates_600_target(tmp_path) -> None:
         """).fetchone()
 
     assert row[0] == "morning"
-    assert row[1:6] == pytest.approx((2, 200, 1200, 1200, 600))
+    assert row[1:6] == pytest.approx((2, 200, 1200, 1600, 600))
     assert row[6] == pytest.approx(100 / 6)
-    assert row[7] == "optimal"
+    assert row[7] == "labor_share_high"
 
 
 def test_staffing_allocation_scales_for_break_adjusted_duration(tmp_path) -> None:

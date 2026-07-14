@@ -354,7 +354,7 @@ def main() -> None:
         selected = [row for row in records if row["model"] == name]
         actual = np.asarray([row["actual"] for row in selected], dtype=float)
         predicted = np.asarray([row["predicted"] for row in selected], dtype=float)
-        summaries.append({"model": name, "observations": len(selected), **metrics(actual, predicted, 600.0)})
+        summaries.append({"model": name, "observations": len(selected), **metrics(actual, predicted, 800.0)})
     summaries.sort(key=lambda row: row["mae"])
     output = {
         "design": {

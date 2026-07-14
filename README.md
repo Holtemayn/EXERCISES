@@ -108,7 +108,7 @@ cafecaster sync-planday --from 2023-01-01 --to 2026-08-10
 cafecaster planday-audit
 ```
 
-The staffing report at `/staffing` compares cleaned revenue—or the latest future daypart forecast—with planned employee hours. It supports month selection, year-to-date ISO weeks, and weekday-by-ISO-week analysis. A separate daily-rhythm toggle breaks the selected day, week, or month into four dayparts, calculated as comparable revenue divided by comparable employee hours; unforecast future hours are excluded. The baseline is 600 DKK per employee hour. Full allocation and scope details are documented in `docs/PLANDAY.md`.
+The staffing report at `/staffing` compares cleaned revenue—or the latest future daypart forecast—with planned employee hours. It supports month selection, year-to-date ISO weeks, and weekday-by-ISO-week analysis. A separate daily-rhythm toggle breaks the selected day, week, or month into four dayparts, calculated as comparable revenue divided by comparable employee hours; unforecast future hours are excluded. The baseline is 800 DKK per employee hour. Full allocation and scope details are documented in `docs/PLANDAY.md`.
 
 Every sales report with weather data includes one combined whole-day chart for opening hours 08:00–22:00: left gold bars show sunshine hours on a fixed 0–15 scale and right blue bars show rain on a fixed 0–40 mm scale. Temperature remains available in the weather summary.
 
@@ -263,7 +263,7 @@ and frozen TFT preprocessing parameters.
 The shared XGBoost daypart model predicts the daily shares for morning, lunch,
 afternoon and evening. Those shares are normalized to 100% and multiplied by
 the daily XGBoost forecast. The reconciled values feed the staffing report,
-which compares planned hours with desired hours at 600 DKK per staff hour and a
+which compares planned hours with desired hours at 800 DKK per staff hour and a
 minimum average headcount for each daypart.
 
 The Observable `/forecast` page shows XGBoost as the production candidate and

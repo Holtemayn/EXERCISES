@@ -48,7 +48,7 @@ class BacktestConfig:
     min_train_days: int = 365
     max_folds: int = 12
     annual_fourier_order: int = 2
-    staffing_target: float = 600.0
+    staffing_target: float = 800.0
 
 
 @dataclass(frozen=True)

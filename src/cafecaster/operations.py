@@ -174,8 +174,18 @@ def build_dashboard_from_state() -> dict[str, str]:
         raise FileNotFoundError(f"Database mangler: {db_path}")
     if not forecast_path.is_file():
         raise FileNotFoundError(f"Forecastcache mangler: {forecast_path}")
+    staffing_target = float(os.getenv("STAFFING_REVENUE_PER_HOUR_TARGET", "800"))
+    with Warehouse(db_path) as warehouse:
+        warehouse.connection.execute("""
+            UPDATE staffing_rules
+            SET revenue_per_staff_hour_target = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE rule_set_id = 'default'
+        """, [staffing_target])
     _build_dashboard(db_path, forecast_path)
-    return {"database": str(db_path), "forecast": str(forecast_path)}
+    return {
+        "database": str(db_path), "forecast": str(forecast_path),
+        "staffing_target": str(staffing_target),
+    }
 
 
 def _planday_sync_window(

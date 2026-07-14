@@ -30,7 +30,7 @@ toc: false
 
 <section aria-labelledby="staffing-chart-title">
   <div class="section-heading">
-    <div><h3 id="staffing-chart-title">Omsætning pr. medarbejdertime</h3><p>Historik bruger faktisk omsætning; fremtidige dage bruger forecast, når det findes. Dagsrytmen viser omsætning pr. medarbejdertime i hvert tidsrum. Målet er 600 kr. pr. time.</p></div>
+    <div><h3 id="staffing-chart-title">Omsætning pr. medarbejdertime</h3><p>Historik bruger faktisk omsætning; fremtidige dage bruger forecast, når det findes. Dagsrytmen viser omsætning pr. medarbejdertime i hvert tidsrum. Målet er 800 kr. pr. time.</p></div>
   </div>
   <div id="staffing-daily-chart" class="chart"></div>
 </section>
@@ -43,8 +43,8 @@ toc: false
 </section>
 
 <div class="details-grid staffing-exceptions-grid">
-  <section><div class="section-heading"><div><h3>Lønprocent for høj</h3><p>Under 600 kr. i omsætning pr. planlagt medarbejdertime.</p></div></div><div id="staffing-high" class="staffing-exceptions"></div></section>
-  <section><div class="section-heading"><div><h3>Lønprocent for lav</h3><p>Over 600 kr. pr. time; kan indikere for lav bemanding.</p></div></div><div id="staffing-low" class="staffing-exceptions"></div></section>
+  <section><div class="section-heading"><div><h3>Lønprocent for høj</h3><p>Under 800 kr. i omsætning pr. planlagt medarbejdertime.</p></div></div><div id="staffing-high" class="staffing-exceptions"></div></section>
+  <section><div class="section-heading"><div><h3>Lønprocent for lav</h3><p>Over 800 kr. pr. time; kan indikere for lav bemanding.</p></div></div><div id="staffing-low" class="staffing-exceptions"></div></section>
 </div>
 
 ```js

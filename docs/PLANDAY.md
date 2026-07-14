@@ -37,7 +37,7 @@ Each assigned shift is intersected with the reporting blocks:
 
 Planday TimeAndCost duration excludes unpaid break time. CafeCaster scales each shift's block overlaps to this authoritative duration. Since the endpoint does not expose the exact clock time of each break, the break adjustment is distributed proportionally across the shift.
 
-The active `staffing_rules` row defaults to 600 DKK revenue per planned staff hour. Below 600 is classified as `labor_share_high`; above 600 is `labor_share_low`, which may indicate understaffing. Planned labor cost divided by revenue is also exposed as the actual percentage when TimeAndCost is available.
+The active `staffing_rules` row defaults to 800 DKK revenue per planned staff hour. Below 800 is classified as `labor_share_high`; above 800 is `labor_share_low`, which may indicate understaffing. Planned labor cost divided by revenue is also exposed as the actual percentage when TimeAndCost is available.
 
 The operational XGBoost daypart model predicts the share of daily revenue in
 each block and reconciles the four blocks to the daily XGBoost forecast.
@@ -48,7 +48,7 @@ each block and reconciles the four blocks to the daily XGBoost forecast.
 - afternoon: 4.5 hours and minimum 2 employees;
 - evening: 4.0 hours and minimum 2 employees.
 
-Desired hours are the greater of `forecast revenue / 600` and `duration ×
+Desired hours are the greater of `forecast revenue / 800` and `duration ×
 minimum average headcount`. `planned_minus_desired_staff_hours` is positive for
 surplus planned capacity and negative for a likely staffing shortage.
 

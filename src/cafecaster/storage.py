@@ -260,7 +260,7 @@ class Warehouse:
             INSERT OR IGNORE INTO training_rules VALUES
                 ('default', 8, 22, 5000, 5000, 30, 0.01, TRUE, CURRENT_TIMESTAMP);
             INSERT OR IGNORE INTO staffing_rules VALUES
-                ('default', 600, TRUE, CURRENT_TIMESTAMP);
+                ('default', 800, TRUE, CURRENT_TIMESTAMP);
             INSERT OR IGNORE INTO staffing_daypart_rules VALUES
                 ('morning', 2.0, 2.0, TRUE, CURRENT_TIMESTAMP),
                 ('lunch', 2.5, 3.0, TRUE, CURRENT_TIMESTAMP),
