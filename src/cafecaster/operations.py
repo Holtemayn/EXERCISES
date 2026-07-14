@@ -36,7 +36,15 @@ from .sync import backfill_sales, sync_products, sync_sales
 COPENHAGEN = ZoneInfo("Europe/Copenhagen")
 
 
+def _running_on_railway() -> bool:
+    return any(os.getenv(name) for name in (
+        "RAILWAY_PROJECT_ID", "RAILWAY_ENVIRONMENT_ID", "RAILWAY_SERVICE_ID",
+    ))
+
+
 def _training_allowed(force_retrain: bool) -> bool:
+    if _running_on_railway():
+        return False
     if force_retrain:
         return True
     value = os.getenv("CAFECASTER_ALLOW_TRAINING", "false").strip().lower()
@@ -127,6 +135,44 @@ def _store_forecasts(
             "INSERT OR REPLACE INTO demand_forecast_dayparts VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             daypart_values,
         )
+
+
+def _forecast_generated_on(connection: Any, run_date: Any) -> bool:
+    return bool(connection.execute("""
+        SELECT EXISTS (
+            SELECT 1
+            FROM demand_forecast_daily
+            WHERE model_version LIKE '%:xgb'
+              AND CAST(
+                  created_at AT TIME ZONE 'Europe/Copenhagen' AS DATE
+              ) = ?
+        )
+    """, [run_date]).fetchone()[0])
+
+
+def _build_dashboard(db_path: Path, forecast_path: Path) -> None:
+    environment = {
+        **os.environ,
+        "CAFECASTER_DB_PATH": str(db_path),
+        "CAFECASTER_FORECAST_PATH": str(forecast_path),
+    }
+    subprocess.run(
+        ["npm", "--prefix", "dashboard", "run", "build"],
+        check=True, env=environment,
+    )
+
+
+def build_dashboard_from_state() -> dict[str, str]:
+    """Rebuild the web UI from persisted data without syncing or forecasting."""
+    settings = EnrichmentSettings.from_env()
+    db_path = settings.db_path.resolve()
+    _, forecast_path = runtime_paths(db_path)
+    if not db_path.is_file():
+        raise FileNotFoundError(f"Database mangler: {db_path}")
+    if not forecast_path.is_file():
+        raise FileNotFoundError(f"Forecastcache mangler: {forecast_path}")
+    _build_dashboard(db_path, forecast_path)
+    return {"database": str(db_path), "forecast": str(forecast_path)}
 
 
 def sync_sources(
@@ -222,6 +268,7 @@ def run_daily_pipeline(
     now = now or datetime.now(COPENHAGEN)
     if now.tzinfo is None:
         now = now.replace(tzinfo=COPENHAGEN)
+    run_date = now.astimezone(COPENHAGEN).date()
     settings = EnrichmentSettings.from_env()
     db_path = settings.db_path.resolve()
     model_dir, forecast_path = runtime_paths(db_path)
@@ -234,33 +281,48 @@ def run_daily_pipeline(
                 if sync:
                     details["sync"] = sync_sources(warehouse, now=now)
                 retraining_due = model_needs_retraining(
-                    model_dir, as_of=now.date(), force=force_retrain
+                    model_dir, as_of=run_date, force=force_retrain
                 )
                 training_allowed = _training_allowed(force_retrain)
-                metadata = load_current_model(model_dir)
                 retrained = False
-                if retraining_due and training_allowed:
-                    metadata = train_model_registry(warehouse.connection, model_dir)
-                    retrained = True
-                if metadata is None:
-                    raise RuntimeError(
-                        "Modelregistret mangler en aktiv model. Træn lokalt med "
-                        "scripts/train_models.py og deploy modelbundlet; Railway "
-                        "træner ikke modeller som standard."
+                forecast_already_generated = (
+                    _forecast_generated_on(warehouse.connection, run_date)
+                    and (not force_retrain or _running_on_railway())
+                )
+                if forecast_already_generated:
+                    if not forecast_path.is_file():
+                        raise RuntimeError(
+                            "Dagens forecast er registreret, men forecastcachen mangler; "
+                            "kræver manuel gendannelse"
+                        )
+                    payload = json.loads(forecast_path.read_text(encoding="utf-8"))
+                    details["forecast_skipped"] = "already_generated_today"
+                else:
+                    metadata = load_current_model(model_dir)
+                    if retraining_due and training_allowed:
+                        metadata = train_model_registry(
+                            warehouse.connection, model_dir
+                        )
+                        retrained = True
+                    if metadata is None:
+                        raise RuntimeError(
+                            "Modelregistret mangler en aktiv model. Træn lokalt med "
+                            "scripts/train_models.py og deploy modelbundlet; Railway "
+                            "træner aldrig modeller."
+                        )
+                    future, xgb_values, tft_values, metadata = predict_from_registry(
+                        warehouse.connection, model_dir
                     )
-                future, xgb_values, tft_values, metadata = predict_from_registry(
-                    warehouse.connection, model_dir
-                )
-                dayparts = predict_dayparts_from_registry(
-                    warehouse.connection, model_dir, future, xgb_values, metadata
-                )
-                payload = build_forecast_payload(
-                    warehouse.connection, future, xgb_values, tft_values,
-                    model_metadata=metadata,
-                )
-                payload["dayparts"] = dayparts
-                write_forecast(forecast_path, payload)
-                _store_forecasts(warehouse.connection, payload, dayparts)
+                    dayparts = predict_dayparts_from_registry(
+                        warehouse.connection, model_dir, future, xgb_values, metadata
+                    )
+                    payload = build_forecast_payload(
+                        warehouse.connection, future, xgb_values, tft_values,
+                        model_metadata=metadata,
+                    )
+                    payload["dayparts"] = dayparts
+                    write_forecast(forecast_path, payload)
+                    _store_forecasts(warehouse.connection, payload, dayparts)
                 details.update({
                     "retrained": retrained,
                     "retraining_due": retraining_due,
@@ -270,15 +332,7 @@ def run_daily_pipeline(
                     "forecast_path": str(forecast_path),
                 })
             if build_dashboard:
-                environment = {
-                    **os.environ,
-                    "CAFECASTER_DB_PATH": str(db_path),
-                    "CAFECASTER_FORECAST_PATH": str(forecast_path),
-                }
-                subprocess.run(
-                    ["npm", "--prefix", "dashboard", "run", "build"],
-                    check=True, env=environment,
-                )
+                _build_dashboard(db_path, forecast_path)
                 details["dashboard_built"] = True
             _record_finished(
                 db_path, run_id, status="success",

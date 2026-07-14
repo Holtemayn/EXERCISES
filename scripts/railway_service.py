@@ -12,7 +12,7 @@ import traceback
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from cafecaster.operations import run_daily_pipeline
+from cafecaster.operations import build_dashboard_from_state, run_daily_pipeline
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +38,8 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if not (DIST / "index.html").is_file():
             body = (
                 "<!doctype html><meta charset='utf-8'><title>CafeCaster</title>"
-                "<h1>CafeCaster klargøres</h1><p>Første data- og modelkørsel er i gang.</p>"
+                "<h1>CafeCaster klargøres</h1>"
+                "<p>Dashboardet bygges ved næste natlige datakørsel.</p>"
             ).encode()
             self.send_response(503)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -78,24 +79,20 @@ def scheduler() -> None:
 
 
 def bootstrap_and_schedule() -> None:
-    retry_seconds = max(30, int(os.getenv("PIPELINE_RETRY_SECONDS", "300")))
-    while not STOP.is_set():
-        try:
-            result = run_daily_pipeline()
-            print(json.dumps(result, ensure_ascii=False), flush=True)
+    try:
+        state = build_dashboard_from_state()
+        print(json.dumps({"startup_dashboard": state}, ensure_ascii=False), flush=True)
+        READY.set()
+    except Exception:
+        traceback.print_exc()
+        if (DIST / "index.html").is_file():
             READY.set()
-            scheduler()
-            return
-        except Exception:
-            traceback.print_exc()
-            if (DIST / "index.html").is_file():
-                READY.set()
-            print(
-                f"Pipeline fejlede; prøver igen om {retry_seconds} sekunder",
-                flush=True,
-            )
-            if STOP.wait(retry_seconds):
-                return
+        print(
+            "Ingen data-, POS- eller forecastkørsel ved opstart; "
+            "afventer den natlige pipeline",
+            flush=True,
+        )
+    scheduler()
 
 
 def main() -> None:
@@ -114,7 +111,11 @@ def main() -> None:
 
     signal.signal(signal.SIGTERM, stop_service)
     signal.signal(signal.SIGINT, stop_service)
-    print(f"CafeCaster server på port {server.server_port}; pipeline starter", flush=True)
+    print(
+        f"CafeCaster server på port {server.server_port}; "
+        "natlig pipeline planlægges",
+        flush=True,
+    )
     try:
         server.serve_forever()
     finally:

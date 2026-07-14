@@ -7,7 +7,11 @@ immutable files in the Docker image and are produced locally.
 
 ## Runtime flow
 
-At startup and every day at 04:15 Europe/Copenhagen, the service:
+At startup, the service only rebuilds the dashboard from the persisted DuckDB
+and latest forecast cache. Startup never calls OnlinePOS, enrichment sources or
+the models.
+
+Every day at 04:15 Europe/Copenhagen, one sequential pipeline:
 
 1. syncs the OnlinePOS product catalogue and incremental sales;
 2. syncs the Danish calendar, available observed weather and the latest 16-day
@@ -15,13 +19,16 @@ At startup and every day at 04:15 Europe/Copenhagen, the service:
 3. syncs Planday from 28 days back through 28 days ahead when Planday variables
    are configured;
 4. checks the bundled active model metadata and reports whether retraining is due;
-5. never trains in Railway unless `CAFECASTER_ALLOW_TRAINING=true` is explicitly
-   configured;
+5. never trains in Railway, even if a training flag is set accidentally;
 6. loads the bundled XGBoost model, TFT checkpoint and TFT preprocessing
    parameters and runs inference;
 7. runs the saved XGBoost daypart model, reconciles its four shares to the daily
    XGBoost forecast and calculates desired staffing;
 8. stores all forecasts with their model ID and rebuilds the dashboard.
+
+The forecast step has a Copenhagen-calendar-day guard. A restart, duplicate
+trigger or retry can update sources and rebuild the dashboard, but cannot run a
+second forecast for a day that already has a stored XGBoost batch.
 
 The schedule is DST-aware because it is calculated in `Europe/Copenhagen`.
 `PIPELINE_HOUR` and `PIPELINE_MINUTE` can change the local run time.
@@ -39,9 +46,9 @@ The schedule is DST-aware because it is calculated in `Europe/Copenhagen`.
 5. Configure all variables from `.env.example` in Railway. Secrets belong in
    Railway variables, never in GitHub or the repository.
 6. Set `CAFECASTER_BACKFILL_START=2023-02-01` for the first empty-volume run.
-   The first deployment performs the historical backfill and then runs inference
-   with the model bundled in the image. `/healthz` reports `initializing` while
-   this runs and the dashboard shows a temporary preparation page.
+   The first scheduled night performs the historical backfill and then runs
+   inference with the model bundled in the image. Until then, `/healthz` reports
+   `initializing` and the dashboard shows a temporary preparation page.
 7. Enable automated volume backups in Railway after the first successful run.
 
 Required persistence paths in production:
@@ -67,11 +74,12 @@ uv run --extra production python scripts/train_models.py \
 
 Verify the new `metadata.json`, model ID and `trained_through`, then commit the
 new directory and updated `current.json` to GitHub. Railway autodeploy builds a
-new image containing the bundle. On startup it loads that exact version and runs
-inference; it does not retrain it.
+new image containing the bundle. The next nightly inference loads that exact
+version; Railway does not retrain it.
 
-Keep `CAFECASTER_ALLOW_TRAINING=false` in Railway. The override exists only for
-deliberate diagnostics. Normal retraining belongs in the local workflow above.
+Keep `CAFECASTER_ALLOW_TRAINING=false` in Railway as an explicit declaration of
+intent. Runtime guards additionally block training whenever Railway environment
+identifiers are present. Normal retraining belongs in the local workflow above.
 
 ## GitHub flow
 
