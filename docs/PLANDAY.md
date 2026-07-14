@@ -20,6 +20,12 @@ cafecaster planday-audit
 
 The sync is idempotent and refreshes one calendar month at a time. It filters by the configured department and employee group. Open/unassigned shifts are retained for audit but do not count as staffed hours.
 
+In Railway, the first successful Planday run backfills month by month from the
+first POS sale through 28 days ahead. The `planday` sync marker is written only
+after the complete historical range succeeds. Later nightly runs refresh the
+rolling period from 28 days back through 28 days ahead, so changed shifts and
+TimeAndCost corrections are picked up without repeating the full backfill.
+
 ## Allocation and metrics
 
 Each assigned shift is intersected with the reporting blocks:

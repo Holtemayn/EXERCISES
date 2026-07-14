@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import fcntl
 import json
 import os
@@ -175,6 +175,14 @@ def build_dashboard_from_state() -> dict[str, str]:
     return {"database": str(db_path), "forecast": str(forecast_path)}
 
 
+def _planday_sync_window(
+    warehouse: Warehouse, *, first_sale: date, current_date: date
+) -> tuple[date, date, bool]:
+    historical_backfill = warehouse.get_synced_through("planday") is None
+    start = first_sale if historical_backfill else current_date - timedelta(days=28)
+    return start, current_date + timedelta(days=28), historical_backfill
+
+
 def sync_sources(
     warehouse: Warehouse, *, now: datetime
 ) -> dict[str, Any]:
@@ -241,16 +249,31 @@ def sync_sources(
             SET revenue_per_staff_hour_target = ?, updated_at = CURRENT_TIMESTAMP
             WHERE rule_set_id = 'default'
         """, [settings.revenue_per_staff_hour_target])
+        planday_start, planday_end, historical_backfill = _planday_sync_window(
+            warehouse, first_sale=first_sale, current_date=now.date()
+        )
         result = sync_planday(
             PlandayClient(
                 settings.client_id, settings.refresh_token,
                 api_base_url=settings.api_base_url, token_url=settings.token_url,
             ),
-            warehouse, now.date() - timedelta(days=28),
-            now.date() + timedelta(days=28), settings.department_id,
+            warehouse, planday_start, planday_end, settings.department_id,
             settings.employee_group_id,
         )
-        planday = {"shifts": result.shifts, "costs": result.shift_costs}
+        warehouse.set_synced_through(
+            "planday",
+            datetime(
+                planday_end.year, planday_end.month, planday_end.day,
+                tzinfo=timezone.utc,
+            ),
+        )
+        planday = {
+            "shifts": result.shifts,
+            "costs": result.shift_costs,
+            "from": planday_start.isoformat(),
+            "through": planday_end.isoformat(),
+            "historical_backfill": historical_backfill,
+        }
     return {
         "products": products, "sales": sales, "calendar": calendar,
         "observed_weather": observed_weather,

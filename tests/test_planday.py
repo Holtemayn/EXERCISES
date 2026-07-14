@@ -3,6 +3,7 @@ from datetime import date, datetime, timezone
 import pytest
 
 from cafecaster.planday import parse_duration_hours
+from cafecaster.operations import _planday_sync_window
 from cafecaster.storage import Warehouse
 
 
@@ -10,6 +11,30 @@ def test_parse_planday_duration() -> None:
     assert parse_duration_hours("0:07:30") == 7.5
     assert parse_duration_hours("1:02:15") == 26.25
     assert parse_duration_hours("1.02:30:00") == 26.5
+
+
+def test_planday_first_sync_backfills_then_switches_to_rolling_window(
+    tmp_path,
+) -> None:
+    first_sale = date(2023, 2, 2)
+    today = date(2026, 7, 14)
+    with Warehouse(tmp_path / "planday-window.duckdb") as warehouse:
+        start, end, backfill = _planday_sync_window(
+            warehouse, first_sale=first_sale, current_date=today
+        )
+        assert (start, end, backfill) == (
+            first_sale, date(2026, 8, 11), True
+        )
+
+        warehouse.set_synced_through(
+            "planday", datetime(2026, 8, 11, tzinfo=timezone.utc)
+        )
+        start, end, backfill = _planday_sync_window(
+            warehouse, first_sale=first_sale, current_date=today
+        )
+        assert (start, end, backfill) == (
+            date(2026, 6, 16), date(2026, 8, 11), False
+        )
 
 
 def test_staffing_view_splits_shift_and_calculates_600_target(tmp_path) -> None:
