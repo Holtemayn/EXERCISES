@@ -2,6 +2,7 @@ const locale = "da-DK";
 const currency = new Intl.NumberFormat(locale, {style: "currency", currency: "DKK", maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat(locale, {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const percent = new Intl.NumberFormat(locale, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const whole = new Intl.NumberFormat(locale, {maximumFractionDigits: 0});
 const monthLong = new Intl.DateTimeFormat(locale, {month: "long", year: "numeric"});
 const monthShort = new Intl.DateTimeFormat(locale, {month: "short"});
 const fullDate = new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long", year: "numeric"});
@@ -15,6 +16,17 @@ const weekdayNames = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørd
 const parseDate = value => new Date(`${value}T12:00:00`);
 const today = () => new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Copenhagen"}).format(new Date());
 const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] || 0), 0);
+const mean = values => {
+  const finite = values.filter(value => Number.isFinite(value));
+  return finite.length ? finite.reduce((total, value) => total + value, 0) / finite.length : null;
+};
+const median = values => {
+  const ordered = values.filter(value => Number.isFinite(value)).sort((a, b) => a - b);
+  if (!ordered.length) return null;
+  const middle = Math.floor(ordered.length / 2);
+  return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
+};
+const timeLabel = minute => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 const iso = value => {
   const date = new Date(`${value}T00:00:00Z`);
   const weekday = date.getUTCDay() || 7;
@@ -49,6 +61,12 @@ export function createStaffingReport(data) {
     ...iso(row[0])
   }));
   const currentDate = today();
+  const intervalMinutes = data.intervalMinutes || 30;
+  const intervalHours = intervalMinutes / 60;
+  const intervals = (data.intervals || []).map(row => ({
+    date: row[0], minute: row[1], hours: row[2], cost: row[3], employees: row[4],
+    actual: row[5], forecast: row[6], minimumHeadcount: row[7], ...iso(row[0])
+  }));
   const currentIso = iso(currentDate);
   const scheduledRows = rows.filter(row => row.hours > 0);
   const years = [...new Set((scheduledRows.length ? scheduledRows : rows).map(row => row.date.slice(0, 4)))];
@@ -63,6 +81,7 @@ export function createStaffingReport(data) {
   let selectedDate = scheduledRows.some(row => row.date === currentDate) ? currentDate
     : scheduledRows.filter(row => row.date.startsWith(month)).at(-1)?.date || null;
   let selectedPart = null;
+  const expandedExceptions = {high: false, low: false};
   let resizeFrame;
   const byId = id => document.getElementById(id);
 
@@ -137,6 +156,37 @@ export function createStaffingReport(data) {
       value.rows.push(row); grouped.set(key, value);
     }
     return [...grouped.values()].map(value => ({...value, ...iso(value.date), ...aggregate(value.rows)}));
+  }
+  function selectedScopeDates() {
+    const scheduledDates = new Set(scopeRows().filter(row => row.hours > 0).map(row => row.date));
+    return new Set([...scheduledDates].filter(date => {
+      const value = iso(date);
+      return (selectedWeek === null || value.week === selectedWeek)
+        && (selectedDate === null || date === selectedDate);
+    }));
+  }
+  function intervalSelectionRows() {
+    const dates = selectedScopeDates();
+    return intervals.filter(row => dates.has(row.date));
+  }
+  function selectedIntervalBounds() {
+    if (selectedPart === "morning") return [540, 660];
+    if (selectedPart === "lunch") return [660, 810];
+    if (selectedPart === "afternoon") return [810, 1080];
+    if (selectedPart === "evening") return [1080, 1320];
+    return [540, 1320];
+  }
+  function intervalRevenue(row) { return row.actual ?? row.forecast; }
+  function intervalNeededHeadcount(row) {
+    const revenue = intervalRevenue(row);
+    if (revenue === null || revenue === undefined) return null;
+    return Math.max(revenue / (data.target * intervalHours), row.minimumHeadcount || 0);
+  }
+  function plannedHeadcount(row) { return (row.hours || 0) / intervalHours; }
+  function neededHours(row) {
+    const revenue = effectiveRevenue(row);
+    if (revenue === null || revenue === undefined) return null;
+    return Math.max(revenue / data.target, row.minimumHours || 0);
   }
 
   function selectionPeriodLabel(includePart = false) {
@@ -335,13 +385,218 @@ export function createStaffingReport(data) {
     }));
   }
 
+  function renderPatternTable() {
+    const actualRows = scopeRows().filter(row =>
+      row.actual !== null && row.hours > 0 &&
+      (viewMode !== "weeks" || selectedWeek === null || row.week === selectedWeek)
+    );
+    const body = parts.map(part => {
+      const values = actualRows.filter(row => row.part === part.key);
+      const revenuePerHour = median(values.map(row => row.actualPerHour));
+      const laborCost = mean(values.map(row => row.actualCostPercent));
+      const dates = new Set(values.map(row => row.date)).size;
+      const difference = revenuePerHour === null ? null : revenuePerHour - data.target;
+      return `<tr>
+        <th scope="row"><strong>${part.label}</strong><small>${part.range}</small></th>
+        <td>${whole.format(dates)}</td>
+        <td>${revenuePerHour === null ? "—" : `${currency.format(revenuePerHour)}/time`}</td>
+        <td>${laborCost === null ? "—" : `${percent.format(laborCost)} %`}</td>
+        <td class="${difference === null ? "" : difference < 0 ? "staffing-negative" : "staffing-positive"}">${difference === null ? "—" : `${difference >= 0 ? "+" : ""}${currency.format(difference)}`}</td>
+      </tr>`;
+    }).join("");
+    const periodLabel = viewMode === "month" ? monthLong.format(parseDate(`${month}-01`))
+      : viewMode === "weeks" && selectedWeek !== null ? `ISO-uge ${selectedWeek} i ${year}`
+      : viewMode === "weeks" ? `år til dato i ${year}`
+      : `${weekdayNames[weekday - 1]}e i ${year}`;
+    byId("staffing-pattern-description").textContent = `Medianomsætning og gennemsnitlig lønandel for ${periodLabel}. Tabellen genberegnes automatisk, når periodefiltrene ændres.`;
+    byId("staffing-pattern-table").innerHTML = `<table class="staffing-pattern-table">
+      <thead><tr><th>Tidsrum</th><th>Dage</th><th>Median omsætning</th><th>Gennemsnitlig lønandel</th><th>Mod mål</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+  }
+
+  function chartColors() {
+    const style = getComputedStyle(document.documentElement);
+    const color = name => style.getPropertyValue(name).trim() || "currentColor";
+    return {
+      foreground: color("--theme-foreground"), muted: color("--theme-foreground-muted"),
+      grid: color("--theme-foreground-faintest"), planned: color("--theme-foreground-focus"),
+      needed: color("--cc-selected")
+    };
+  }
+
+  function renderCoverageChart() {
+    const container = byId("staffing-coverage-chart");
+    const grouped = new Map();
+    for (const row of intervalSelectionRows()) {
+      const needed = intervalNeededHeadcount(row);
+      if (needed === null) continue;
+      const value = grouped.get(row.minute) || {minute: row.minute, planned: [], needed: []};
+      value.planned.push(plannedHeadcount(row)); value.needed.push(needed); grouped.set(row.minute, value);
+    }
+    const values = [...grouped.values()].sort((a, b) => a.minute - b.minute).map(value => ({
+      minute: value.minute,
+      planned: sum(value.planned.map(number => ({number})), "number") / value.planned.length,
+      needed: sum(value.needed.map(number => ({number})), "number") / value.needed.length
+    }));
+    if (!values.length) {
+      container.innerHTML = `<p class="staffing-empty">Ingen sammenlignelige vagt- og omsætningstal matcher valget.</p>`;
+      return;
+    }
+    const width = Math.max(320, Math.floor(container.getBoundingClientRect().width));
+    const height = width < 520 ? 280 : 340;
+    const margin = {top: 24, right: 18, bottom: 44, left: 48};
+    const innerWidth = width - margin.left - margin.right, innerHeight = height - margin.top - margin.bottom;
+    const maximum = Math.max(2, ...values.flatMap(value => [value.planned, value.needed])) * 1.12;
+    const x = index => margin.left + index * innerWidth / Math.max(1, values.length - 1);
+    const y = value => margin.top + innerHeight - value / maximum * innerHeight;
+    const colors = chartColors();
+    const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Planlagt og nødvendigt antal medarbejdere gennem dagen"});
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const value = maximum * tick / 4, py = y(value);
+      svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: py, y2: py, stroke: colors.grid}));
+      const label = svgElement("text", {x: margin.left - 7, y: py + 4, "text-anchor": "end", fill: colors.muted, class: "axis-label"}); label.textContent = decimal.format(value); svg.append(label);
+    }
+    for (const [key, color] of [["planned", colors.planned], ["needed", colors.needed]]) {
+      svg.append(svgElement("polyline", {points: values.map((value, index) => `${x(index)},${y(value[key])}`).join(" "), fill: "none", stroke: color, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+      values.forEach((value, index) => {
+        const circle = svgElement("circle", {cx: x(index), cy: y(value[key]), r: 3, fill: color});
+        const title = svgElement("title"); title.textContent = `${timeLabel(value.minute)} · ${key === "planned" ? "Planlagt" : "Nødvendigt"}: ${decimal.format(value[key])}`; circle.append(title); svg.append(circle);
+      });
+    }
+    values.forEach((value, index) => {
+      if (value.minute % 120 !== 0 && index !== values.length - 1) return;
+      const label = svgElement("text", {x: x(index), y: height - 13, "text-anchor": "middle", fill: colors.muted, class: "axis-label"}); label.textContent = timeLabel(value.minute); svg.append(label);
+    });
+    container.replaceChildren(svg);
+  }
+
+  function renderHeatmap() {
+    const container = byId("staffing-heatmap");
+    const grouped = new Map();
+    const [startMinute, endMinute] = selectedIntervalBounds();
+    for (const row of intervalSelectionRows().filter(row => row.minute >= startMinute && row.minute < endMinute)) {
+      const needed = intervalNeededHeadcount(row);
+      if (needed === null) continue;
+      const key = `${row.weekday}-${row.minute}`;
+      const value = grouped.get(key) || [];
+      value.push(plannedHeadcount(row) - needed); grouped.set(key, value);
+    }
+    byId("staffing-heatmap-description").textContent = `Gennemsnitlig forskel mellem planlagt og nødvendigt antal medarbejdere for ${selectionPeriodLabel(true)}. Rød viser sandsynlig underbemanding; blå viser overskud.`;
+    if (!grouped.size) {
+      container.innerHTML = `<p class="staffing-empty">Ingen sammenlignelige intervaller matcher perioden.</p>`;
+      return;
+    }
+    const minutes = Array.from({length: (endMinute - startMinute) / intervalMinutes}, (_, index) => startMinute + index * intervalMinutes);
+    const averages = new Map([...grouped].map(([key, values]) => [key, values.reduce((a, b) => a + b, 0) / values.length]));
+    const maximum = Math.max(1, ...[...averages.values()].map(Math.abs));
+    const grid = document.createElement("div"); grid.className = "staffing-heatmap-grid";
+    const corner = document.createElement("span"); corner.className = "staffing-heatmap-corner"; grid.append(corner);
+    minutes.forEach(minute => {
+      const label = document.createElement("span"); label.className = "staffing-heatmap-time";
+      label.textContent = minute % 60 === 0 ? timeLabel(minute) : ""; grid.append(label);
+    });
+    weekdayNames.forEach((weekdayName, weekdayIndex) => {
+      const label = document.createElement("strong"); label.className = "staffing-heatmap-day"; label.textContent = weekdayName.slice(0, 3); grid.append(label);
+      minutes.forEach(minute => {
+        const value = averages.get(`${weekdayIndex + 1}-${minute}`);
+        const cell = document.createElement("span"); cell.className = "staffing-heatmap-cell";
+        if (value !== undefined) {
+          const opacity = 0.14 + Math.min(1, Math.abs(value) / maximum) * 0.72;
+          cell.style.background = value < 0 ? `rgba(205, 55, 48, ${opacity})` : `rgba(45, 125, 181, ${opacity})`;
+          cell.textContent = Math.abs(value) >= 0.45 ? `${value > 0 ? "+" : ""}${decimal.format(value)}` : "·";
+          cell.title = `${weekdayName} ${timeLabel(minute)}: ${value >= 0 ? "+" : ""}${decimal.format(value)} medarbejdere mod behov`;
+          cell.setAttribute("aria-label", cell.title);
+        }
+        grid.append(cell);
+      });
+    });
+    container.replaceChildren(grid);
+  }
+
+  function renderHoursChart() {
+    const container = byId("staffing-hours-chart");
+    const values = chartRows().map(value => {
+      const comparable = value.rows.map(neededHours).filter(number => number !== null);
+      return {...value, needed: comparable.length ? comparable.reduce((a, b) => a + b, 0) : null};
+    }).filter(value => value.needed !== null);
+    if (!values.length) {
+      container.innerHTML = `<p class="staffing-empty">Ingen timer og omsætning matcher perioden.</p>`;
+      return;
+    }
+    const width = Math.max(320, Math.floor(container.getBoundingClientRect().width));
+    const height = width < 520 ? 280 : 340;
+    const margin = {top: 24, right: 12, bottom: 48, left: 48};
+    const innerWidth = width - margin.left - margin.right, innerHeight = height - margin.top - margin.bottom;
+    const maximum = Math.max(...values.flatMap(value => [value.hours, value.needed])) * 1.12;
+    const step = innerWidth / values.length, barWidth = Math.max(2, Math.min(18, step * 0.34));
+    const colors = chartColors();
+    const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Planlagte og nødvendige medarbejdertimer"});
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const value = maximum * tick / 4, py = margin.top + innerHeight - value / maximum * innerHeight;
+      svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: py, y2: py, stroke: colors.grid}));
+      const label = svgElement("text", {x: margin.left - 7, y: py + 4, "text-anchor": "end", fill: colors.muted, class: "axis-label"}); label.textContent = decimal.format(value); svg.append(label);
+    }
+    values.forEach((value, index) => {
+      const center = margin.left + (index + 0.5) * step;
+      [[value.hours, colors.planned, -barWidth], [value.needed, colors.needed, 0]].forEach(([number, color, offset]) => {
+        const barHeight = number / maximum * innerHeight;
+        const rect = svgElement("rect", {x: center + offset, y: margin.top + innerHeight - barHeight, width: barWidth, height: barHeight, fill: color, rx: 2});
+        const title = svgElement("title"); title.textContent = `${viewMode === "weeks" ? `Uge ${value.week}` : value.date}: ${decimal.format(number)} timer`; rect.append(title); svg.append(rect);
+      });
+      const labelEvery = width < 520 ? Math.ceil(values.length / 6) : Math.ceil(values.length / 12);
+      if (index % labelEvery === 0 || index === values.length - 1) {
+        const label = svgElement("text", {x: center, y: height - 15, "text-anchor": "middle", fill: colors.muted, class: "axis-label"}); label.textContent = viewMode === "weeks" ? value.week : value.date.slice(8); svg.append(label);
+      }
+    });
+    container.replaceChildren(svg);
+  }
+
+  function renderCostChart() {
+    const container = byId("staffing-cost-chart");
+    const values = chartRows().filter(value => value.costPercent !== null && value.costPercent >= 0);
+    if (!values.length) {
+      container.innerHTML = `<p class="staffing-empty">Ingen komplette løn- og omsætningstal matcher perioden.</p>`;
+      return;
+    }
+    const width = Math.max(320, Math.floor(container.getBoundingClientRect().width));
+    const height = width < 520 ? 280 : 340;
+    const margin = {top: 24, right: 18, bottom: 48, left: 48};
+    const innerWidth = width - margin.left - margin.right, innerHeight = height - margin.top - margin.bottom;
+    const targetCostPercent = sum(scopeRows(), "cost") / Math.max(sum(scopeRows(), "hours"), 1) / data.target * 100;
+    const maximum = Math.max(30, targetCostPercent * 1.25, ...values.map(value => value.costPercent)) * 1.08;
+    const x = index => margin.left + index * innerWidth / Math.max(1, values.length - 1);
+    const y = value => margin.top + innerHeight - value / maximum * innerHeight;
+    const colors = chartColors();
+    const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Lønprocent gennem perioden"});
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const value = maximum * tick / 4, py = y(value);
+      svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: py, y2: py, stroke: colors.grid}));
+      const label = svgElement("text", {x: margin.left - 7, y: py + 4, "text-anchor": "end", fill: colors.muted, class: "axis-label"}); label.textContent = `${whole.format(value)} %`; svg.append(label);
+    }
+    const targetY = y(targetCostPercent);
+    svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: targetY, y2: targetY, stroke: colors.needed, "stroke-width": 2, "stroke-dasharray": "6 5"}));
+    const targetLabel = svgElement("text", {x: width - margin.right, y: targetY - 6, "text-anchor": "end", fill: colors.muted, class: "axis-label"}); targetLabel.textContent = `Mål ca. ${percent.format(targetCostPercent)} %`; svg.append(targetLabel);
+    svg.append(svgElement("polyline", {points: values.map((value, index) => `${x(index)},${y(value.costPercent)}`).join(" "), fill: "none", stroke: colors.planned, "stroke-width": 2.5, "stroke-linejoin": "round"}));
+    values.forEach((value, index) => {
+      const point = svgElement("circle", {cx: x(index), cy: y(value.costPercent), r: 3, fill: colors.planned});
+      const title = svgElement("title"); title.textContent = `${viewMode === "weeks" ? `Uge ${value.week}` : value.date}: ${percent.format(value.costPercent)} %`; point.append(title); svg.append(point);
+      const labelEvery = width < 520 ? Math.ceil(values.length / 6) : Math.ceil(values.length / 12);
+      if (index % labelEvery === 0 || index === values.length - 1) {
+        const label = svgElement("text", {x: x(index), y: height - 15, "text-anchor": "middle", fill: colors.muted, class: "axis-label"}); label.textContent = viewMode === "weeks" ? value.week : value.date.slice(8); svg.append(label);
+      }
+    });
+    container.replaceChildren(svg);
+  }
+
   function renderExceptions() {
     const candidates = scopeRows().filter(row => row.hours > 0 && row.actual !== null
       && (selectedWeek === null || row.week === selectedWeek)
       && (selectedPart === null || row.part === selectedPart));
-    const renderList = (container, input, direction) => {
-      const ordered = input.sort((a, b) => direction * ((effectivePerHour(a) || 0) - (effectivePerHour(b) || 0))).slice(0, 8);
-      container.replaceChildren(...ordered.map(row => {
+    const renderList = (container, input, direction, kind) => {
+      const ordered = input.sort((a, b) => direction * ((effectivePerHour(a) || 0) - (effectivePerHour(b) || 0)));
+      const visible = ordered.slice(0, expandedExceptions[kind] ? 50 : 8);
+      const items = visible.map(row => {
         const button = document.createElement("button");
         const selected = row.date === selectedDate && row.part === selectedPart;
         button.type = "button"; button.className = `staffing-exception${selected ? " active" : ""}`; button.setAttribute("aria-pressed", String(selected));
@@ -353,11 +608,24 @@ export function createStaffingReport(data) {
           render();
         };
         return button;
-      }));
+      });
+      if (ordered.length > 8) {
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "staffing-expand-button";
+        toggle.setAttribute("aria-expanded", String(expandedExceptions[kind]));
+        const expandedCount = Math.min(50, ordered.length);
+        toggle.textContent = expandedExceptions[kind]
+          ? "Vis færre"
+          : ordered.length > 50 ? `Vis op til 50 (${whole.format(ordered.length)} i alt)` : `Vis alle ${whole.format(expandedCount)}`;
+        toggle.onclick = () => { expandedExceptions[kind] = !expandedExceptions[kind]; renderExceptions(); };
+        items.push(toggle);
+      }
+      container.replaceChildren(...items);
       if (!ordered.length) container.innerHTML = `<p class="staffing-empty">Ingen historiske perioder i denne kategori.</p>`;
     };
-    renderList(byId("staffing-high"), candidates.filter(row => row.actualPerHour < data.target), 1);
-    renderList(byId("staffing-low"), candidates.filter(row => row.actualPerHour > data.target), -1);
+    renderList(byId("staffing-high"), candidates.filter(row => row.actualPerHour < data.target), 1, "high");
+    renderList(byId("staffing-low"), candidates.filter(row => row.actualPerHour > data.target), -1, "low");
   }
 
   function render() {
@@ -372,7 +640,8 @@ export function createStaffingReport(data) {
       : "Bemanding på ugedagen gennem årets uger";
     byId("staffing-coverage").textContent = scheduledRows.length ? `${new Set(scheduledRows.map(row => row.date)).size} dage med Planday-vagter` : "Planday er endnu ikke synkroniseret";
     byId("staffing-parts-section").hidden = rhythmEnabled;
-    renderDailyChart(); renderSummary(); renderParts(); renderExceptions();
+    renderDailyChart(); renderSummary(); renderParts(); renderPatternTable();
+    renderCoverageChart(); renderHeatmap(); renderHoursChart(); renderCostChart(); renderExceptions();
   }
   const observer = new ResizeObserver(() => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(render); });
   observer.observe(document.querySelector("#observablehq-main"));
