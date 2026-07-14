@@ -30,6 +30,23 @@ toc: false
 
 <div id="forecast-detail" class="forecast-detail" aria-live="polite"></div>
 
+<section class="forecast-history-section" aria-labelledby="forecast-history-title">
+  <div class="section-heading forecast-section-heading">
+    <div>
+      <h3 id="forecast-history-title">Så præcist ramte forecastet</h3>
+      <p>Seneste afsluttede salgsdage sammenlignet med XGBoost-prognosen lavet 1, 3 og 10 dage før.</p>
+    </div>
+    <div class="forecast-history-legend" aria-label="Historiske serier">
+      <span><i class="horizon-1"></i>1 dag</span>
+      <span><i class="horizon-3"></i>3 dage</span>
+      <span><i class="horizon-10"></i>10 dage</span>
+      <span><i class="actual"></i>Faktisk</span>
+    </div>
+  </div>
+  <div id="forecast-history-summary" class="forecast-history-summary" aria-live="polite"></div>
+  <div id="forecast-history-chart" class="forecast-history-chart"></div>
+</section>
+
 <section class="forecast-note" aria-labelledby="forecast-method-title">
   <h3 id="forecast-method-title">Sådan skal forecastet læses</h3>
   <p>Begge modeller bruger det seneste Open-Meteo-vejr, kalender, ferieperioder og historisk cafétrend. Registrerede eventdage vises som baselineprognoser: en særlig eventeffekt er ikke automatisk lagt oveni. Forskellen mellem modellerne er modelusikkerhed, ikke et statistisk konfidensinterval.</p>

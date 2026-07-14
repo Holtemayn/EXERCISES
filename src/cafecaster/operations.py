@@ -107,20 +107,26 @@ def _store_forecasts(
         batch_id = f"{stamp}-{model_id}-{key}"
         values = [(
             batch_id, day["date"], day[key], None, None,
-            f"{model_id}:{key}", created_at,
+            f"{model_id}:{key}", created_at, day["horizon"],
         ) for day in payload["days"]]
         connection.executemany(
-            "INSERT OR REPLACE INTO demand_forecast_daily VALUES (?, ?, ?, ?, ?, ?, ?)",
+            """INSERT OR REPLACE INTO demand_forecast_daily (
+                forecast_batch_id, target_date, predicted_net_sales,
+                prediction_lower, prediction_upper, model_version, created_at,
+                forecast_horizon
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             values,
         )
     xgb_batch_id = f"{stamp}-{model_id}-xgb"
-    connection.executemany(
-        "INSERT OR REPLACE INTO demand_forecast_dayparts VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [(
-            xgb_batch_id, row["date"], row["daypart"], row["predicted_net_sales"],
-            None, None, f"{model_id}:xgb-daypart", created_at,
-        ) for row in dayparts],
-    )
+    daypart_values = [(
+        xgb_batch_id, row["date"], row["daypart"], row["predicted_net_sales"],
+        None, None, f"{model_id}:xgb-daypart", created_at,
+    ) for row in dayparts]
+    if daypart_values:
+        connection.executemany(
+            "INSERT OR REPLACE INTO demand_forecast_dayparts VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            daypart_values,
+        )
 
 
 def sync_sources(

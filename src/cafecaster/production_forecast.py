@@ -60,25 +60,44 @@ MODEL_EVALUATION = {
 
 
 def load_future_demand(connection: Any, *, limit: int = HORIZON_DAYS) -> list[DailyDemand]:
-    """Create known-ahead model rows from the latest weather forecast and calendar."""
+    """Create a complete horizon from available weather and known calendar data.
+
+    Open-Meteo can occasionally expose one day less than requested around its
+    update boundary. The final date is still safe to forecast: calendar values
+    are known ahead and the model pipelines impute missing weather from the
+    nearest available forecast day.
+    """
     latest_training_date = connection.execute(
         "SELECT MAX(sale_date) FROM training_day_quality"
     ).fetchone()[0]
     rows = connection.execute("""
+        WITH bounds AS (
+            SELECT MIN(weather_date) AS forecast_start
+            FROM features_forecast_daily
+            WHERE weather_date > ?
+        ),
+        forecast_dates AS (
+            SELECT CAST(
+                bounds.forecast_start + CAST(horizon_step.day AS INTEGER)
+                AS DATE
+            ) AS weather_date
+            FROM bounds, RANGE(?) AS horizon_step(day)
+            WHERE bounds.forecast_start IS NOT NULL
+        )
         SELECT
-            f.weather_date,
-            COALESCE(f.is_public_holiday, FALSE),
-            COALESCE(f.is_observance, FALSE),
-            COALESCE(f.is_day_off, FALSE),
-            COALESCE(f.is_school_holiday, FALSE),
+            dates.weather_date,
+            COALESCE(c.is_public_holiday, FALSE),
+            COALESCE(c.is_observance, FALSE),
+            COALESCE(c.is_day_off, FALSE),
+            COALESCE(c.is_school_holiday, FALSE),
             EXISTS (
                 SELECT 1 FROM calendar_daily AS next_calendar
-                WHERE next_calendar.event_date = f.weather_date + INTERVAL 1 DAY
+                WHERE next_calendar.event_date = dates.weather_date + INTERVAL 1 DAY
                   AND (next_calendar.is_public_holiday OR next_calendar.is_day_off)
             ),
             EXISTS (
                 SELECT 1 FROM calendar_daily AS previous_calendar
-                WHERE previous_calendar.event_date = f.weather_date - INTERVAL 1 DAY
+                WHERE previous_calendar.event_date = dates.weather_date - INTERVAL 1 DAY
                   AND (previous_calendar.is_public_holiday OR previous_calendar.is_day_off)
             ),
             f.temperature_mean,
@@ -87,10 +106,12 @@ def load_future_demand(connection: Any, *, limit: int = HORIZON_DAYS) -> list[Da
             f.sunshine_hours,
             f.rainy_hours,
             f.wind_speed_mean
-        FROM features_forecast_daily AS f
-        WHERE f.weather_date > ?
-        ORDER BY f.weather_date
-        LIMIT ?
+        FROM forecast_dates AS dates
+        LEFT JOIN features_forecast_daily AS f
+            ON f.weather_date = dates.weather_date
+        LEFT JOIN calendar_daily AS c
+            ON c.event_date = dates.weather_date
+        ORDER BY dates.weather_date
     """, [latest_training_date, limit]).fetchall()
     return [DailyDemand(
         demand_date=row[0], net_sales=0.0,

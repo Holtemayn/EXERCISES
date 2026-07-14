@@ -191,6 +191,8 @@ class Warehouse:
                 created_at TIMESTAMPTZ,
                 PRIMARY KEY (forecast_batch_id, target_date)
             );
+            ALTER TABLE demand_forecast_daily
+                ADD COLUMN IF NOT EXISTS forecast_horizon INTEGER;
             CREATE TABLE IF NOT EXISTS demand_forecast_dayparts (
                 forecast_batch_id VARCHAR,
                 target_date DATE,

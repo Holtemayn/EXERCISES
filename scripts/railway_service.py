@@ -78,14 +78,24 @@ def scheduler() -> None:
 
 
 def bootstrap_and_schedule() -> None:
-    try:
-        result = run_daily_pipeline()
-        print(json.dumps(result, ensure_ascii=False), flush=True)
-        READY.set()
-        scheduler()
-    except Exception:
-        traceback.print_exc()
-        os._exit(1)
+    retry_seconds = max(30, int(os.getenv("PIPELINE_RETRY_SECONDS", "300")))
+    while not STOP.is_set():
+        try:
+            result = run_daily_pipeline()
+            print(json.dumps(result, ensure_ascii=False), flush=True)
+            READY.set()
+            scheduler()
+            return
+        except Exception:
+            traceback.print_exc()
+            if (DIST / "index.html").is_file():
+                READY.set()
+            print(
+                f"Pipeline fejlede; prøver igen om {retry_seconds} sekunder",
+                flush=True,
+            )
+            if STOP.wait(retry_seconds):
+                return
 
 
 def main() -> None:

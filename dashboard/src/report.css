@@ -122,6 +122,24 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .forecast-detail-grid > div { display: grid; gap: 0.25rem; }
 .forecast-detail-grid strong { font-size: 1.05rem; }
 .forecast-event-warning { margin-top: 1rem; padding: 0.75rem; background: color-mix(in srgb, var(--cc-selected) 38%, transparent); border-radius: 0.35rem; font-size: 0.82rem; }
+.forecast-history-section { width: 100%; margin: 0 0 3rem; padding-top: 1.5rem; border-top: solid 1px var(--theme-foreground-faintest); }
+.forecast-history-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 1.5rem; }
+.forecast-history-summary .horizon-1 { border-top-color: light-dark(oklch(0.48 0.18 252), oklch(0.76 0.13 252)); }
+.forecast-history-summary .horizon-3 { border-top-color: light-dark(oklch(0.61 0.14 230), oklch(0.78 0.11 230)); }
+.forecast-history-summary .horizon-10 { border-top-color: light-dark(oklch(0.72 0.10 210), oklch(0.82 0.09 210)); }
+.forecast-history-legend { display: flex; gap: 1rem; flex-wrap: wrap; color: var(--theme-foreground-muted); font-size: 0.82rem; }
+.forecast-history-legend span { display: flex; align-items: center; gap: 0.35rem; }
+.forecast-history-legend i { width: 0.75rem; height: 0.75rem; border-radius: 0.15rem; }
+.forecast-history-legend .horizon-1, .forecast-history-bar.horizon-1 { fill: light-dark(oklch(0.48 0.18 252), oklch(0.76 0.13 252)); background: light-dark(oklch(0.48 0.18 252), oklch(0.76 0.13 252)); }
+.forecast-history-legend .horizon-3, .forecast-history-bar.horizon-3 { fill: light-dark(oklch(0.61 0.14 230), oklch(0.78 0.11 230)); background: light-dark(oklch(0.61 0.14 230), oklch(0.78 0.11 230)); }
+.forecast-history-legend .horizon-10, .forecast-history-bar.horizon-10 { fill: light-dark(oklch(0.72 0.10 210), oklch(0.82 0.09 210)); background: light-dark(oklch(0.72 0.10 210), oklch(0.82 0.09 210)); }
+.forecast-history-legend .actual, .forecast-history-bar.actual { fill: var(--theme-foreground); background: var(--theme-foreground); }
+.forecast-history-chart { width: 100%; min-width: 0; }
+.forecast-history-scroll { width: 100%; overflow-x: auto; padding: 0.25rem 0 0.5rem; }
+.forecast-history-scroll svg { display: block; width: 100%; min-width: 1040px; height: auto; font-family: var(--sans-serif); }
+.forecast-history-grid { stroke: var(--theme-foreground-faintest); stroke-width: 1; }
+.forecast-history-axis, .forecast-history-date, .forecast-history-value { fill: var(--theme-foreground-muted); font-size: 11px; }
+.forecast-history-value { fill: var(--theme-foreground); font-weight: 600; font-size: 10px; }
 .forecast-note { max-width: 62rem; padding-top: 1.5rem; border-top: solid 1px var(--theme-foreground-faintest); }
 .forecast-note p { margin-top: 0.4rem; color: var(--theme-foreground-muted); font-size: 0.85rem; line-height: 1.55; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -132,7 +150,7 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
   .details-grid { grid-template-columns: 1fr; }
   .weather-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .staffing-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .forecast-summary, .forecast-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .forecast-summary, .forecast-detail-grid, .forecast-history-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .forecast-calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .forecast-weekday, .forecast-calendar-pad { display: none; }
   .selected-summary { display: grid; grid-template-columns: 1fr 1fr; }
@@ -146,6 +164,6 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
   .staffing-exception { display: grid; }
   .staffing-exception > span:last-child { text-align: left; }
   .selected-summary { grid-template-columns: 1fr; }
-  .forecast-summary, .forecast-detail-grid, .forecast-calendar { grid-template-columns: 1fr; }
+  .forecast-summary, .forecast-detail-grid, .forecast-calendar, .forecast-history-summary { grid-template-columns: 1fr; }
   .forecast-day { min-height: 155px; }
 }

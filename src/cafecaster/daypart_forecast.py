@@ -68,15 +68,30 @@ def load_training_dayparts(connection: Any) -> list[DaypartDemand]:
 
 def load_future_dayparts(connection: Any, dates: list[date]) -> list[DaypartDemand]:
     rows = connection.execute("""
-        SELECT weather_date, daypart, NULL,
-               COALESCE(is_public_holiday, FALSE),
-               COALESCE(is_observance, FALSE),
-               temperature_mean, precipitation_sum, sunshine_hours, wind_speed_mean
-        FROM features_forecast_dayparts
-        WHERE weather_date IN (SELECT UNNEST(?::DATE[]))
-          AND daypart IN ('morning', 'lunch', 'afternoon', 'evening')
-        ORDER BY weather_date,
-          CASE daypart WHEN 'morning' THEN 1 WHEN 'lunch' THEN 2
+        WITH requested_dates AS (
+            SELECT UNNEST(?::DATE[]) AS weather_date
+        ),
+        requested_parts AS (
+            SELECT dates.weather_date, parts.daypart
+            FROM requested_dates AS dates
+            CROSS JOIN (
+                VALUES ('morning', 1), ('lunch', 2),
+                       ('afternoon', 3), ('evening', 4)
+            ) AS parts(daypart, sort_order)
+        )
+        SELECT requested.weather_date, requested.daypart, NULL,
+               COALESCE(c.is_public_holiday, FALSE),
+               COALESCE(c.is_observance, FALSE),
+               weather.temperature_mean, weather.precipitation_sum,
+               weather.sunshine_hours, weather.wind_speed_mean
+        FROM requested_parts AS requested
+        LEFT JOIN features_forecast_dayparts AS weather
+          ON weather.weather_date = requested.weather_date
+         AND weather.daypart = requested.daypart
+        LEFT JOIN calendar_daily AS c
+          ON c.event_date = requested.weather_date
+        ORDER BY requested.weather_date,
+          CASE requested.daypart WHEN 'morning' THEN 1 WHEN 'lunch' THEN 2
             WHEN 'afternoon' THEN 3 WHEN 'evening' THEN 4 END
     """, [dates]).fetchall()
     return [DaypartDemand(

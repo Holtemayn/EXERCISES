@@ -35,6 +35,74 @@ function differenceLabel(day) {
   return `${currency.format(absolute)} · ${percent.format(midpoint ? absolute / midpoint : 0)}`;
 }
 
+function historyMetric(data, horizon) {
+  return data.history?.metrics?.[String(horizon)] || {};
+}
+
+function renderHistoryMetric(horizon, metric) {
+  if (!metric.observations || metric.mae === null) {
+    return `<article class="forecast-stat"><span>${horizon}-dages forecast</span><strong>Afventer</strong><small>Ingen afsluttede sammenligninger endnu</small></article>`;
+  }
+  return `<article class="forecast-stat horizon-${horizon}"><span>${horizon}-dages forecast</span><strong>${currency.format(metric.mae)} MAE</strong><small>WAPE ${percent.format(metric.wape)} · ${metric.observations} dage</small></article>`;
+}
+
+function renderHistory(data) {
+  const history = data.history || {days: [], metrics: {}, stored_forecasts: 0};
+  byId("forecast-history-summary").innerHTML = `
+    ${renderHistoryMetric(1, historyMetric(data, 1))}
+    ${renderHistoryMetric(3, historyMetric(data, 3))}
+    ${renderHistoryMetric(10, historyMetric(data, 10))}
+    <article class="forecast-stat"><span>Gemte prognoser</span><strong>${integer.format(history.stored_forecasts || 0)}</strong><small>Bevares med modelversion og forecasttidspunkt</small></article>`;
+
+  const container = byId("forecast-history-chart");
+  const days = history.days || [];
+  if (!days.length) {
+    container.innerHTML = `<p class="staffing-empty">Historikken er slået til. Diagrammet vises, når et gemt forecast har fået en efterfølgende faktisk salgsdag.</p>`;
+    return;
+  }
+
+  const series = [
+    {key: "forecast_1", label: "1-dags forecast", className: "horizon-1"},
+    {key: "forecast_3", label: "3-dages forecast", className: "horizon-3"},
+    {key: "forecast_10", label: "10-dages forecast", className: "horizon-10"},
+    {key: "actual", label: "Faktisk", className: "actual"}
+  ];
+  const values = days.flatMap(day => series.map(item => day[item.key]).filter(value => value !== null));
+  const maxValue = Math.max(...values, 1) * 1.12;
+  const width = Math.max(1040, days.length * 88);
+  const height = 430;
+  const margin = {top: 28, right: 18, bottom: 62, left: 68};
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const groupWidth = plotWidth / days.length;
+  const barWidth = Math.min(16, Math.max(7, (groupWidth - 12) / 4));
+  const barsWidth = barWidth * 4 + 6;
+  const y = value => margin.top + plotHeight - value / maxValue * plotHeight;
+  const tickCount = 4;
+  const grid = Array.from({length: tickCount + 1}, (_, index) => {
+    const value = maxValue * index / tickCount;
+    const position = y(value);
+    return `<line x1="${margin.left}" x2="${width - margin.right}" y1="${position}" y2="${position}" class="forecast-history-grid"/><text x="${margin.left - 10}" y="${position + 4}" text-anchor="end" class="forecast-history-axis">${integer.format(value / 1000)}k</text>`;
+  }).join("");
+  const groups = days.map((day, dayIndex) => {
+    const groupStart = margin.left + dayIndex * groupWidth + (groupWidth - barsWidth) / 2;
+    const bars = series.map((item, seriesIndex) => {
+      const value = day[item.key];
+      if (value === null) return "";
+      const x = groupStart + seriesIndex * (barWidth + 2);
+      const top = y(value);
+      const barHeight = margin.top + plotHeight - top;
+      const actualLabel = item.key === "actual"
+        ? `<text x="${x + barWidth / 2}" y="${Math.max(12, top - 6)}" text-anchor="middle" class="forecast-history-value">${integer.format(value / 1000)}k</text>`
+        : "";
+      return `<rect x="${x}" y="${top}" width="${barWidth}" height="${barHeight}" rx="2" class="forecast-history-bar ${item.className}"><title>${fullDate.format(parseDate(day.date))} · ${item.label}: ${currency.format(value)}</title></rect>${actualLabel}`;
+    }).join("");
+    const center = margin.left + (dayIndex + 0.5) * groupWidth;
+    return `${bars}<text x="${center}" y="${height - 34}" text-anchor="middle" class="forecast-history-date">${dayMonth.format(parseDate(day.date))}</text>`;
+  }).join("");
+  container.innerHTML = `<div class="forecast-history-scroll"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Søjlediagram med 1-, 3- og 10-dages forecasts sammenlignet med faktisk omsætning">${grid}${groups}</svg></div>`;
+}
+
 export function createForecastCalendar(data) {
   const days = data.days || [];
   if (!days.length) {
@@ -115,4 +183,5 @@ export function createForecastCalendar(data) {
   renderSummary();
   renderCalendar();
   renderDetail();
+  renderHistory(data);
 }

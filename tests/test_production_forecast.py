@@ -1,5 +1,7 @@
-from datetime import date
+from datetime import date, timedelta
 import json
+
+import duckdb
 
 from cafecaster.production_forecast import (
     MODEL_EVALUATION,
@@ -7,6 +9,7 @@ from cafecaster.production_forecast import (
     XGB_PARAMETERS,
     _vacation,
     load_cached_forecast,
+    load_future_demand,
     write_forecast,
 )
 
@@ -34,3 +37,39 @@ def test_forecast_cache_requires_matching_signature(tmp_path) -> None:
     }
     assert load_cached_forecast(path, "stale") is None
     assert json.loads(path.read_text(encoding="utf-8"))["signature"] == "current"
+
+
+def test_future_demand_completes_horizon_when_weather_has_only_15_days() -> None:
+    connection = duckdb.connect()
+    connection.execute("CREATE TABLE training_day_quality (sale_date DATE)")
+    connection.execute("INSERT INTO training_day_quality VALUES (DATE '2026-07-12')")
+    connection.execute("""
+        CREATE TABLE features_forecast_daily (
+            weather_date DATE, temperature_mean DOUBLE, temperature_max DOUBLE,
+            precipitation_sum DOUBLE, sunshine_hours DOUBLE,
+            rainy_hours DOUBLE, wind_speed_mean DOUBLE
+        )
+    """)
+    connection.execute("""
+        CREATE TABLE calendar_daily (
+            event_date DATE, is_public_holiday BOOLEAN,
+            is_observance BOOLEAN, is_day_off BOOLEAN,
+            is_school_holiday BOOLEAN
+        )
+    """)
+    start = date(2026, 7, 14)
+    connection.executemany(
+        "INSERT INTO features_forecast_daily VALUES (?, 20, 25, 0, 10, 0, 5)",
+        [(start + timedelta(days=offset),) for offset in range(15)],
+    )
+    connection.execute("""
+        INSERT INTO calendar_daily
+        VALUES (DATE '2026-07-29', TRUE, FALSE, TRUE, FALSE)
+    """)
+
+    future = load_future_demand(connection)
+
+    assert len(future) == 16
+    assert future[-1].demand_date == date(2026, 7, 29)
+    assert future[-1].temperature_max is None
+    assert future[-1].is_public_holiday
