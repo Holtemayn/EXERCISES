@@ -29,20 +29,25 @@ function weatherLabel(day) {
   return pieces.join(" · ") || "Vejr afventer";
 }
 
-function differenceLabel(day) {
-  const absolute = Math.abs(day.difference);
-  const midpoint = (day.xgb + day.tft) / 2;
+function modelValues(day) {
+  return [day.xgb, day.summer_xgb, day.tft].filter(value => value !== null && value !== undefined);
+}
+
+function spreadLabel(day) {
+  const values = modelValues(day);
+  const absolute = Math.max(...values) - Math.min(...values);
+  const midpoint = mean(values);
   return `${currency.format(absolute)} · ${percent.format(midpoint ? absolute / midpoint : 0)}`;
 }
 
-function renderXgbExplanation(explanation) {
+function renderXgbExplanation(title, explanation) {
   if (!explanation?.available) {
-    return `<article class="forecast-explanation xgb"><h4>XGBoost · TreeSHAP</h4><p>Forklaring afventer næste forecastkørsel.</p></article>`;
+    return `<article class="forecast-explanation xgb"><h4>${escapeHtml(title)} · TreeSHAP</h4><p>Forklaring afventer næste forecastkørsel.</p></article>`;
   }
   const contributions = (explanation.contributions || []).slice(0, 6).map(item => `
     <li><span>${escapeHtml(item.feature)}</span><strong class="${item.direction}">${item.contribution >= 0 ? "+" : ""}${currency.format(item.contribution)}</strong></li>`).join("");
   return `<article class="forecast-explanation xgb">
-    <h4>XGBoost · TreeSHAP</h4>
+    <h4>${escapeHtml(title)} · TreeSHAP</h4>
     <p>${escapeHtml(explanation.summary)}</p>
     <ul>${contributions}</ul>
     <small>Basisniveau ${currency.format(explanation.baseline)}. Bidragene viser, hvor meget hver feature flytter dagens prognose.</small>
@@ -51,7 +56,7 @@ function renderXgbExplanation(explanation) {
 
 function renderTftExplanation(explanation) {
   if (!explanation?.available) {
-    return `<article class="forecast-explanation tft"><h4>TFT · Variable selection</h4><p>Forklaring afventer næste forecastkørsel.</p></article>`;
+    return `<article class="forecast-explanation tft"><h4>TFT-alternativ · Variable selection</h4><p>Forklaring afventer næste forecastkørsel.</p></article>`;
   }
   const variables = (explanation.variable_selection || []).slice(0, 6).map(item => `
     <li><span>${escapeHtml(item.label)}</span><strong>${percent.format(item.weight)}</strong></li>`).join("");
@@ -59,7 +64,7 @@ function renderTftExplanation(explanation) {
     `${dayMonth.format(parseDate(item.date))} (${percent.format(item.weight)})`
   ).join(" · ");
   return `<article class="forecast-explanation tft">
-    <h4>TFT · Variable selection og attention</h4>
+    <h4>TFT-alternativ · Variable selection og attention</h4>
     <p>${escapeHtml(explanation.summary)}</p>
     <ul>${variables}</ul>
     <small>${attention ? `Historiske dage med størst attention: ${escapeHtml(attention)}.` : "Ingen temporal attention tilgængelig."} Vægte er relevans, ikke positive eller negative kronebidrag.</small>
@@ -147,20 +152,25 @@ export function createForecastCalendar(data) {
 
   function renderSummary() {
     const xgbTotal = days.reduce((total, day) => total + day.xgb, 0);
+    const summerDays = days.filter(day => day.summer_xgb !== null && day.summer_xgb !== undefined);
+    const summerTotal = summerDays.reduce((total, day) => total + day.summer_xgb, 0);
     const tftTotal = days.reduce((total, day) => total + day.tft, 0);
-    const spread = mean(days.map(day => Math.abs(day.difference)));
+    const spread = mean(days.map(day => Math.max(...modelValues(day)) - Math.min(...modelValues(day))));
     const xgb = data.models.xgb;
+    const summer = data.models.summer_xgb || {
+      label: "Sommer-XGB", role: "Afventer næste forecastkørsel", latest_holdout_mae: 6638.0868
+    };
     const tft = data.models.tft;
     byId("forecast-summary").innerHTML = `
       <article class="forecast-stat xgb"><span>${xgb.label}</span><strong>${currency.format(xgbTotal)}</strong><small>${xgb.role} · holdout MAE ${currency.format(xgb.latest_holdout_mae)}</small></article>
+      <article class="forecast-stat summer-xgb"><span>${summer.label}</span><strong>${summerDays.length ? currency.format(summerTotal) : "Uden for sæson"}</strong><small>${summer.role} · ${summerDays.length}/${days.length} dage · holdout MAE ${currency.format(summer.latest_holdout_mae)}</small></article>
       <article class="forecast-stat tft"><span>${tft.label}</span><strong>${currency.format(tftTotal)}</strong><small>${tft.role} · holdout MAE ${currency.format(tft.latest_holdout_mae)}</small></article>
-      <article class="forecast-stat"><span>Gns. modelspænd pr. dag</span><strong>${currency.format(spread)}</strong><small>Forskel mellem de to punktprognoser</small></article>
-      <article class="forecast-stat"><span>Forecast-horisont</span><strong>${days.length} dage</strong><small>Open-Meteo · ${data.training_window_days} dages træningsvindue</small></article>`;
+      <article class="forecast-stat"><span>Gns. modelspænd pr. dag</span><strong>${currency.format(spread)}</strong><small>Afstand mellem laveste og højeste punktprognose</small></article>`;
   }
 
   function renderCalendar() {
     const container = byId("forecast-calendar");
-    const maxValue = Math.max(...days.flatMap(day => [day.xgb, day.tft]), 1);
+    const maxValue = Math.max(...days.flatMap(modelValues), 1);
     const firstWeekday = (parseDate(days[0].date).getDay() + 6) % 7;
     const headers = weekdays.map(label => {
       const node = document.createElement("div");
@@ -181,13 +191,15 @@ export function createForecastCalendar(data) {
       button.type = "button";
       button.className = `forecast-day${selectedDate === day.date ? " active" : ""}${events.length ? " event" : ""}`;
       button.setAttribute("aria-pressed", String(selectedDate === day.date));
-      button.setAttribute("aria-label", `${fullDate.format(date)}. XGBoost ${currency.format(day.xgb)}. TFT ${currency.format(day.tft)}.`);
+      button.setAttribute("aria-label", `${fullDate.format(date)}. Hovedforecast-XGB ${currency.format(day.xgb)}. Sommer-XGB ${day.summer_xgb == null ? "uden for sæson" : currency.format(day.summer_xgb)}. TFT-alternativ ${currency.format(day.tft)}.`);
       button.innerHTML = `
         <span class="forecast-day-heading"><span><b>${date.getDate()}</b><small>${shortDay.format(date)}</small></span><em>+${day.horizon}</em></span>
         ${events.length ? `<span class="forecast-event-badge" title="${escapeHtml(events.join(" · "))}">Event</span>` : ""}
-        <span class="forecast-model-row"><span>XGB</span><strong>${currency.format(day.xgb)}</strong></span>
+        <span class="forecast-model-row"><span>Hoved-XGB</span><strong>${currency.format(day.xgb)}</strong></span>
         <span class="forecast-mini-bar"><i class="xgb" style="width:${day.xgb / maxValue * 100}%"></i></span>
-        <span class="forecast-model-row"><span>TFT</span><strong>${currency.format(day.tft)}</strong></span>
+        <span class="forecast-model-row"><span>Sommer-XGB</span><strong>${day.summer_xgb == null ? "—" : currency.format(day.summer_xgb)}</strong></span>
+        <span class="forecast-mini-bar"><i class="summer-xgb" style="width:${day.summer_xgb == null ? 0 : day.summer_xgb / maxValue * 100}%"></i></span>
+        <span class="forecast-model-row"><span>TFT-alt.</span><strong>${currency.format(day.tft)}</strong></span>
         <span class="forecast-mini-bar"><i class="tft" style="width:${day.tft / maxValue * 100}%"></i></span>
         <span class="forecast-weather">${weatherLabel(day)}</span>`;
       button.onclick = () => { selectedDate = day.date; renderCalendar(); renderDetail(); };
@@ -199,17 +211,23 @@ export function createForecastCalendar(data) {
   function renderDetail() {
     const day = days.find(value => value.date === selectedDate) || days[0];
     const events = eventLabels(day);
-    const higher = day.difference >= 0 ? "TFT" : "XGBoost";
+    const available = [
+      {label: "Hovedforecast-XGB", value: day.xgb},
+      {label: "Sommer-XGB", value: day.summer_xgb},
+      {label: "TFT-alternativ", value: day.tft}
+    ].filter(item => item.value !== null && item.value !== undefined);
+    const higher = available.reduce((best, item) => item.value > best.value ? item : best);
     byId("forecast-detail").innerHTML = `
       <div class="forecast-detail-heading"><div><span>Valgt dag</span><h3>${fullDate.format(parseDate(day.date))}</h3></div><strong>Dag +${day.horizon}</strong></div>
       <div class="forecast-detail-grid">
-        <div><span>XGBoost</span><strong>${currency.format(day.xgb)}</strong><small>Produktionskandidat</small></div>
-        <div><span>TFT</span><strong>${currency.format(day.tft)}</strong><small>Challenger</small></div>
-        <div><span>Modelspænd</span><strong>${differenceLabel(day)}</strong><small>${higher} ligger højest</small></div>
-        <div><span>Vejrudsigt</span><strong>${weatherLabel(day)}</strong><small>${day.is_vacation ? "Ferieperiode" : "Normal kalenderdag"}</small></div>
+        <div><span>Hovedforecast-XGB</span><strong>${currency.format(day.xgb)}</strong><small>Helårs-hovedforecast</small></div>
+        <div><span>Sommer-XGB</span><strong>${day.summer_xgb == null ? "Uden for sæson" : currency.format(day.summer_xgb)}</strong><small>15. april–15. september</small></div>
+        <div><span>TFT-alternativ</span><strong>${currency.format(day.tft)}</strong><small>Neuralt alternativ</small></div>
+        <div><span>Modelspænd</span><strong>${spreadLabel(day)}</strong><small>${higher.label} ligger højest</small></div>
       </div>
       <div class="forecast-explanations">
-        ${renderXgbExplanation(day.explanations?.xgb)}
+        ${renderXgbExplanation("Hovedforecast-XGB", day.explanations?.xgb)}
+        ${day.summer_xgb == null ? "" : renderXgbExplanation("Sommer-XGB", day.explanations?.summer_xgb)}
         ${renderTftExplanation(day.explanations?.tft)}
       </div>
       ${events.length ? `<div class="forecast-event-warning"><strong>Eventmarkering:</strong> ${escapeHtml(events.join(" · "))}. Tallene er baselineprognoser uden særskilt eventløft.</div>` : ""}`;

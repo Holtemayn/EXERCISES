@@ -22,8 +22,8 @@ toc: false
 
 <section aria-labelledby="forecast-calendar-title">
   <div class="section-heading forecast-section-heading">
-    <div><h3 id="forecast-calendar-title">Forventet dagsomsætning</h3><p>XGBoost er produktionskandidat; TFT kører parallelt som challenger. Vælg en dag for detaljer.</p></div>
-    <div class="forecast-legend" aria-label="Modeller"><span><i class="xgb"></i>XGBoost</span><span><i class="tft"></i>TFT</span></div>
+    <div><h3 id="forecast-calendar-title">Forventet dagsomsætning</h3><p>Hovedforecast-XGB vises sammen med Sommer-XGB i sommersæsonen og TFT-alternativet. Vælg en dag for detaljer.</p></div>
+    <div class="forecast-legend" aria-label="Modeller"><span><i class="xgb"></i>Hovedforecast-XGB</span><span><i class="summer-xgb"></i>Sommer-XGB</span><span><i class="tft"></i>TFT-alternativ</span></div>
   </div>
   <div id="forecast-calendar" class="forecast-calendar"></div>
 </section>
@@ -49,7 +49,7 @@ toc: false
 
 <section class="forecast-note" aria-labelledby="forecast-method-title">
   <h3 id="forecast-method-title">Sådan skal forecastet læses</h3>
-  <p>Begge modeller bruger det seneste Open-Meteo-vejr, kalender, ferieperioder og historisk cafétrend. XGBoost-forklaringen viser eksakte TreeSHAP-bidrag i kroner omkring modellens basisniveau. TFT-vægtene viser, hvilke variable og historiske dage netværket fokuserer på; de viser relevans, men ikke en kausal effekt eller retning. Registrerede eventdage vises som baselineprognoser: en særlig eventeffekt er ikke automatisk lagt oveni. Forskellen mellem modellerne er modelusikkerhed, ikke et statistisk konfidensinterval.</p>
+  <p>Alle tre modeller bruger det seneste Open-Meteo-vejr, kalender, ferieperioder og historisk cafétrend. Sommer-XGB er kun beregnet til 15. april–15. september og er trænet på sommerobservationer fra 2022–2026. XGBoost-forklaringerne viser eksakte TreeSHAP-bidrag i kroner omkring modellernes basisniveau. TFT-vægtene viser, hvilke variable og historiske dage netværket fokuserer på; de viser relevans, men ikke en kausal effekt eller retning. Registrerede eventdage vises som baselineprognoser: en særlig eventeffekt er ikke automatisk lagt oveni. Forskellen mellem modellerne er modelusikkerhed, ikke et statistisk konfidensinterval.</p>
 </section>
 
 ```js

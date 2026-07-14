@@ -43,9 +43,11 @@ def test_forecast_runs_are_kept_as_separate_historical_batches(tmp_path) -> None
             "date": "2026-07-15",
             "horizon": 1,
             "xgb": 12_000.0,
+            "summer_xgb": 12_300.0,
             "tft": 11_500.0,
             "explanations": {
                 "xgb": {"method": "TreeSHAP", "baseline": 10_000.0},
+                "summer_xgb": {"method": "TreeSHAP", "baseline": 10_500.0},
                 "tft": {"method": "TFT variable selection"},
             },
         }]
@@ -66,9 +68,11 @@ def test_forecast_runs_are_kept_as_separate_historical_batches(tmp_path) -> None
             ORDER BY created_at, model_version
         """).fetchall()
 
-    assert len(rows) == 4
+    assert len(rows) == 6
     assert {row[1] for row in rows} == {1}
-    assert {row[2] for row in rows} == {11_500.0, 11_900.0, 12_000.0, 12_400.0}
+    assert {row[2] for row in rows} == {
+        11_500.0, 11_900.0, 12_000.0, 12_300.0, 12_400.0,
+    }
 
     with Warehouse(tmp_path / "forecast-history.duckdb") as warehouse:
         methods = warehouse.connection.execute("""

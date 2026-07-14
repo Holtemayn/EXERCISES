@@ -20,8 +20,8 @@ Every day at 04:15 Europe/Copenhagen, one sequential pipeline:
    are configured;
 4. checks the bundled active model metadata and reports whether retraining is due;
 5. never trains in Railway, even if a training flag is set accidentally;
-6. loads the bundled XGBoost model, TFT checkpoint and TFT preprocessing
-   parameters and runs inference;
+6. loads the bundled Hovedforecast-XGB, Sommer-XGB, TFT checkpoint and TFT
+   preprocessing parameters and runs inference;
 7. runs the saved XGBoost daypart model, reconciles its four shares to the daily
    XGBoost forecast and calculates desired staffing;
 8. stores all forecasts with their model ID and rebuilds the dashboard.
@@ -65,7 +65,8 @@ the mutable production state; `/app/models` comes from the deployed image.
 
 ## Monthly local model training
 
-Train the complete XGBoost, TFT and daypart bundle against the local DuckDB:
+Train the complete Hovedforecast-XGB, Sommer-XGB, TFT and daypart bundle against
+the local DuckDB:
 
 ```bash
 uv run --extra production python scripts/train_models.py \

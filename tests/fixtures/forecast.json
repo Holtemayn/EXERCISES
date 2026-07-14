@@ -9,8 +9,9 @@
   "training_window_days": 730,
   "weather_source": "fixture",
   "models": {
-    "xgb": {"label": "XGBoost", "role": "Produktionskandidat", "latest_holdout_mae": 0, "latest_holdout_wape": 0},
-    "tft": {"label": "TFT", "role": "Challenger", "latest_holdout_mae": 0, "latest_holdout_wape": 0}
+    "xgb": {"label": "Hovedforecast-XGB", "role": "Hovedforecast", "latest_holdout_mae": 0, "latest_holdout_wape": 0},
+    "summer_xgb": {"label": "Sommer-XGB", "role": "Sommerspecialist", "latest_holdout_mae": 0, "latest_holdout_wape": 0},
+    "tft": {"label": "TFT-alternativ", "role": "Alternativt forecast", "latest_holdout_mae": 0, "latest_holdout_wape": 0}
   },
   "days": []
 }

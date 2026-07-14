@@ -1,7 +1,7 @@
 {
-  "model_id": "20260714T065909Z-daily-dual-v1-cdc38a7a",
+  "model_id": "20260714T065909Z-daily-triple-v1-cdc38a7a",
   "model_directory": "20260714T065909Z-daily-dual-v1-cdc38a7a",
-  "model_version": "daily-dual-v1",
+  "model_version": "daily-triple-v1",
   "trained_at": "2026-07-14T06:59:09.024633+00:00",
   "trained_through": "2026-07-12",
   "training_start": "2024-07-13",
@@ -19,11 +19,11 @@
       "reg_alpha": 5.0,
       "reg_lambda": 100.0
     },
-    "label": "XGBoost",
-    "role": "Produktionskandidat",
+    "label": "Hovedforecast-XGB",
+    "role": "Hovedforecast",
     "version": "xgb-tuned-v1",
-    "latest_holdout_mae": 8723.8645,
-    "latest_holdout_wape": 0.178421
+    "latest_holdout_mae": 7782.6259,
+    "latest_holdout_wape": 0.169064
   },
   "tft": {
     "parameters": {
@@ -36,8 +36,8 @@
       "max_steps": 500,
       "random_seed": 2026
     },
-    "label": "TFT",
-    "role": "Challenger",
+    "label": "TFT-alternativ",
+    "role": "Alternativt forecast",
     "version": "tft-tuned-v1",
     "latest_holdout_mae": 10025.1712,
     "latest_holdout_wape": 0.205036
@@ -55,5 +55,27 @@
       "reg_alpha": 1.0,
       "reg_lambda": 10.0
     }
+  },
+  "summer_xgb": {
+    "parameters": {
+      "objective": "reg:squarederror",
+      "learning_rate": 0.01,
+      "n_estimators": 1800,
+      "max_depth": 4,
+      "min_child_weight": 10.0,
+      "subsample": 0.8,
+      "colsample_bytree": 0.65,
+      "reg_alpha": 5.0,
+      "reg_lambda": 100.0
+    },
+    "label": "Sommer-XGB",
+    "role": "Sommerspecialist · 15. apr.–15. sep.",
+    "version": "xgb-summer-v1",
+    "latest_holdout_mae": 6638.0868,
+    "latest_holdout_wape": 0.144201,
+    "training_start": "2022-03-02",
+    "summer_training_days": 694,
+    "season_start": "04-15",
+    "season_end": "09-15"
   }
 }

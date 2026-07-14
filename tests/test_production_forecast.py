@@ -19,8 +19,9 @@ def test_production_profiles_use_selected_tuning_parameters() -> None:
     assert XGB_PARAMETERS["reg_lambda"] == 100.0
     assert TFT_PARAMETERS["input_size"] == 168
     assert TFT_PARAMETERS["max_steps"] == 500
-    assert MODEL_EVALUATION["xgb"]["role"] == "Produktionskandidat"
-    assert MODEL_EVALUATION["tft"]["role"] == "Challenger"
+    assert MODEL_EVALUATION["xgb"]["label"] == "Hovedforecast-XGB"
+    assert MODEL_EVALUATION["summer_xgb"]["label"] == "Sommer-XGB"
+    assert MODEL_EVALUATION["tft"]["label"] == "TFT-alternativ"
 
 
 def test_vacation_feature_covers_summer_and_autumn() -> None:

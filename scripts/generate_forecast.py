@@ -55,15 +55,18 @@ def main() -> None:
         signature = forecast_signature(warehouse.connection, metadata["model_id"])
         payload = None if args.force else load_cached_forecast(output, signature)
         if payload is None:
-            future, xgb_values, tft_values, metadata, explanations = predict_from_registry(
-                warehouse.connection, model_dir
-            )
+            (
+                future, xgb_values, summer_xgb_values, tft_values,
+                metadata, explanations,
+            ) = predict_from_registry(warehouse.connection, model_dir)
             dayparts = predict_dayparts_from_registry(
                 warehouse.connection, model_dir, future, xgb_values, metadata
             )
             payload = build_forecast_payload(
                 warehouse.connection, future, xgb_values, tft_values,
-                model_metadata=metadata, explanations=explanations,
+                model_metadata=metadata,
+                summer_xgb_values=summer_xgb_values,
+                explanations=explanations,
             )
             payload["dayparts"] = dayparts
             write_forecast(output, payload)

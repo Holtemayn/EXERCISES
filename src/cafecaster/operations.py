@@ -111,13 +111,15 @@ def _store_forecasts(
     created_at = datetime.fromisoformat(payload["generated_at"])
     model_id = payload["model_version"]
     stamp = created_at.strftime("%Y%m%dT%H%M%SZ")
-    for key in ("xgb", "tft"):
+    for key in ("xgb", "summer_xgb", "tft"):
         batch_id = f"{stamp}-{model_id}-{key}"
         values = [(
             batch_id, day["date"], day[key], None, None,
             f"{model_id}:{key}", created_at, day["horizon"],
             json.dumps((day.get("explanations") or {}).get(key)),
-        ) for day in payload["days"]]
+        ) for day in payload["days"] if day.get(key) is not None]
+        if not values:
+            continue
         connection.executemany(
             """INSERT OR REPLACE INTO demand_forecast_daily (
                 forecast_batch_id, target_date, predicted_net_sales,
@@ -334,15 +336,18 @@ def run_daily_pipeline(
                             "scripts/train_models.py og deploy modelbundlet; Railway "
                             "træner aldrig modeller."
                         )
-                    future, xgb_values, tft_values, metadata, explanations = predict_from_registry(
-                        warehouse.connection, model_dir
-                    )
+                    (
+                        future, xgb_values, summer_xgb_values, tft_values,
+                        metadata, explanations,
+                    ) = predict_from_registry(warehouse.connection, model_dir)
                     dayparts = predict_dayparts_from_registry(
                         warehouse.connection, model_dir, future, xgb_values, metadata
                     )
                     payload = build_forecast_payload(
                         warehouse.connection, future, xgb_values, tft_values,
-                        model_metadata=metadata, explanations=explanations,
+                        model_metadata=metadata,
+                        summer_xgb_values=summer_xgb_values,
+                        explanations=explanations,
                     )
                     payload["dayparts"] = dayparts
                     write_forecast(forecast_path, payload)

@@ -10,12 +10,14 @@ from typing import Any, Callable
 import numpy as np
 
 from .forecasting import DailyDemand, TrainingWindowModel, XGBDemandModel, load_daily_demand
+from .summer_forecast import is_summer_date
 
 
 HORIZON_DAYS = 16
 TRAINING_WINDOW_DAYS = 730
-MODEL_VERSION = "daily-dual-v1"
+MODEL_VERSION = "daily-triple-v1"
 XGB_VERSION = "xgb-tuned-v1"
+SUMMER_XGB_VERSION = "xgb-summer-v1"
 TFT_VERSION = "tft-tuned-v1"
 
 XGB_PARAMETERS = {
@@ -43,15 +45,22 @@ TFT_PARAMETERS = {
 
 MODEL_EVALUATION = {
     "xgb": {
-        "label": "XGBoost",
-        "role": "Produktionskandidat",
+        "label": "Hovedforecast-XGB",
+        "role": "Hovedforecast",
         "version": XGB_VERSION,
-        "latest_holdout_mae": 8723.8645,
-        "latest_holdout_wape": 0.178421,
+        "latest_holdout_mae": 7782.6259,
+        "latest_holdout_wape": 0.169064,
+    },
+    "summer_xgb": {
+        "label": "Sommer-XGB",
+        "role": "Sommerspecialist · 15. apr.–15. sep.",
+        "version": SUMMER_XGB_VERSION,
+        "latest_holdout_mae": 6638.0868,
+        "latest_holdout_wape": 0.144201,
     },
     "tft": {
-        "label": "TFT",
-        "role": "Challenger",
+        "label": "TFT-alternativ",
+        "role": "Alternativt forecast",
         "version": TFT_VERSION,
         "latest_holdout_mae": 10025.1712,
         "latest_holdout_wape": 0.205036,
@@ -321,12 +330,15 @@ def build_forecast_payload(
     tft_values: np.ndarray,
     *,
     model_metadata: dict[str, Any],
+    summer_xgb_values: np.ndarray | None = None,
     explanations: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     if not (len(future) == len(xgb_values) == len(tft_values)):
         raise ValueError("Forecastmodellerne returnerede forskellige antal dage")
     if not future:
         raise ValueError("Forecastet indeholder ingen fremtidige dage")
+    if summer_xgb_values is not None and len(summer_xgb_values) != len(future):
+        raise ValueError("Sommer-XGBoost returnerede et forkert antal forecastdage")
     origin = future[0].demand_date
     event_metadata = _event_metadata(connection, [row.demand_date for row in future])
     weather_run = connection.execute(
@@ -336,15 +348,22 @@ def build_forecast_payload(
     days = []
     explanations = explanations or {}
     xgb_explanations = explanations.get("xgb", [])
+    summer_xgb_explanations = explanations.get("summer_xgb", [])
     tft_explanations = explanations.get("tft", [])
     for index, (row, xgb_value, tft_value) in enumerate(
         zip(future, xgb_values, tft_values, strict=True)
     ):
         events = event_metadata.get(row.demand_date, {})
+        summer_value = (
+            float(summer_xgb_values[index])
+            if summer_xgb_values is not None and is_summer_date(row.demand_date)
+            else None
+        )
         days.append({
             "date": row.demand_date.isoformat(),
             "horizon": (row.demand_date - origin).days + 1,
             "xgb": round(float(xgb_value), 2),
+            "summer_xgb": round(summer_value, 2) if summer_value is not None else None,
             "tft": round(float(tft_value), 2),
             "difference": round(float(tft_value - xgb_value), 2),
             "temperature_max": row.temperature_max,
@@ -357,6 +376,10 @@ def build_forecast_payload(
             "business_events": events.get("business"),
             "explanations": {
                 "xgb": xgb_explanations[index] if index < len(xgb_explanations) else None,
+                "summer_xgb": (
+                    summer_xgb_explanations[index]
+                    if index < len(summer_xgb_explanations) else None
+                ),
                 "tft": tft_explanations[index] if index < len(tft_explanations) else None,
             },
         })
@@ -372,8 +395,12 @@ def build_forecast_payload(
         "training_window_days": TRAINING_WINDOW_DAYS,
         "weather_source": "Open-Meteo forecast",
         "models": {
-            "xgb": {**MODEL_EVALUATION["xgb"], **model_metadata.get("xgb", {})},
-            "tft": {**MODEL_EVALUATION["tft"], **model_metadata.get("tft", {})},
+            "xgb": {**model_metadata.get("xgb", {}), **MODEL_EVALUATION["xgb"]},
+            "summer_xgb": {
+                **model_metadata.get("summer_xgb", {}),
+                **MODEL_EVALUATION["summer_xgb"],
+            },
+            "tft": {**model_metadata.get("tft", {}), **MODEL_EVALUATION["tft"]},
         },
         "days": days,
     }

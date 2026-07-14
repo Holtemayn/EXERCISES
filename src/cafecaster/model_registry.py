@@ -23,6 +23,7 @@ from .production_forecast import (
     _regular_frame,
     load_future_demand,
 )
+from .summer_forecast import SummerXGBDemandModel
 
 
 CURRENT_MODEL_FILE = "current.json"
@@ -126,6 +127,23 @@ def _train_xgb(history, training_start: date, origin: date, directory: Path) -> 
     model.model.save_model(directory / "xgb.ubj")
 
 
+def _train_summer_xgb(history, origin: date, directory: Path) -> dict[str, Any]:
+    selected = tuple(row for row in history if row.demand_date < origin)
+    model = SummerXGBDemandModel(
+        prediction_length=HORIZON_DAYS, n_jobs=4, **XGB_PARAMETERS,
+    )
+    model.fit(selected, origin)
+    model.model.save_model(directory / "summer-xgb.ubj")
+    return {
+        "parameters": XGB_PARAMETERS,
+        **MODEL_EVALUATION["summer_xgb"],
+        "training_start": min(row.demand_date for row in selected).isoformat(),
+        "summer_training_days": model.summer_training_days,
+        "season_start": "04-15",
+        "season_end": "09-15",
+    }
+
+
 def train_model_registry(
     connection: Any,
     registry: Path,
@@ -147,6 +165,7 @@ def train_model_registry(
         # TFT must initialize before XGBoost's native runtime on macOS.
         _train_tft(history, training_start, origin, temporary_directory)
         _train_xgb(history, training_start, origin, temporary_directory)
+        summer_xgb = _train_summer_xgb(history, origin, temporary_directory)
         daypart = train_daypart_model(
             connection, training_start, origin, temporary_directory / "daypart-xgb.ubj"
         )
@@ -160,6 +179,7 @@ def train_model_registry(
             "training_window_days": TRAINING_WINDOW_DAYS,
             "horizon_days": HORIZON_DAYS,
             "xgb": {"parameters": XGB_PARAMETERS, **MODEL_EVALUATION["xgb"]},
+            "summer_xgb": summer_xgb,
             "tft": {"parameters": TFT_PARAMETERS, **MODEL_EVALUATION["tft"]},
             "daypart_xgb": daypart,
         }
@@ -173,6 +193,26 @@ def train_model_registry(
     except Exception:
         shutil.rmtree(temporary_directory, ignore_errors=True)
         raise
+
+
+def attach_summer_model(connection: Any, registry: Path) -> dict[str, Any]:
+    """Train the summer specialist locally and add it to the active bundle."""
+    metadata = load_current_model(registry)
+    if metadata is None:
+        raise FileNotFoundError("Ingen aktiv model i modelregistret")
+    history = load_daily_demand(connection)
+    if not history:
+        raise ValueError("Ingen træningsdata til Sommer-XGB")
+    origin = max(row.demand_date for row in history) + timedelta(days=1)
+    directory = registry / metadata["model_directory"]
+    summer_metadata = _train_summer_xgb(history, origin, directory)
+    metadata["summer_xgb"] = summer_metadata
+    metadata["model_version"] = MODEL_VERSION
+    metadata["model_id"] = metadata["model_id"].replace(
+        "daily-dual-v1", MODEL_VERSION
+    )
+    _write_json_atomic(directory / "metadata.json", metadata)
+    return metadata
 
 
 def _feature_label(name: str) -> str:
@@ -198,6 +238,9 @@ def _feature_label(name: str) -> str:
         "is_christmas_vacation": "juleferie",
         "is_vacation": "ferieperiode",
         "time_idx": "langsigtet trend",
+        "year": "årlig vækst",
+        "iso_week": "ugenummer",
+        "summer_day": "placering i sommersæsonen",
         "annual_sin": "sæson",
         "annual_cos": "sæson",
         "weekday_sin": "ugedag",
@@ -391,9 +434,54 @@ def _predict_xgb(
     return values, explanations
 
 
+def _predict_summer_xgb(
+    history, future, metadata: dict[str, Any], directory: Path
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    import xgboost as xgb
+
+    summer_metadata = metadata.get("summer_xgb")
+    if not summer_metadata:
+        raise FileNotFoundError("Det aktive modelbundle mangler Sommer-XGB-metadata")
+    training_start = date.fromisoformat(summer_metadata["training_start"])
+    model = SummerXGBDemandModel(
+        prediction_length=HORIZON_DAYS, n_jobs=4,
+        **summer_metadata["parameters"],
+    )
+    selected = tuple(
+        row for row in history
+        if training_start <= row.demand_date < future[0].demand_date
+    )
+    model.features.fit(selected)
+    model.features.start_date = training_start
+    model.origin = future[0].demand_date
+    model.model.load_model(directory / "summer-xgb.ubj")
+    rows = tuple(future)
+    values = model.predict(rows)
+    origins = tuple(model.origin for _ in rows)
+    matrix = model.features.transform(rows, origins)
+    names = model.features.feature_names()
+    contributions = model.model.get_booster().predict(
+        xgb.DMatrix(matrix), pred_contribs=True,
+    )
+    explanations = []
+    for feature_values, shap_values in zip(matrix, contributions, strict=True):
+        grouped = _group_xgb_contributions(names, shap_values[:-1], feature_values)
+        explanations.append({
+            "available": True,
+            "method": "TreeSHAP",
+            "baseline": round(float(shap_values[-1]), 2),
+            "summary": _xgb_summary(grouped),
+            "contributions": grouped,
+        })
+    return values, explanations
+
+
 def predict_from_registry(
     connection: Any, registry: Path
-) -> tuple[list, np.ndarray, np.ndarray, dict[str, Any], dict[str, list[dict[str, Any]]]]:
+) -> tuple[
+    list, np.ndarray, np.ndarray, np.ndarray, dict[str, Any],
+    dict[str, list[dict[str, Any]]],
+]:
     metadata = load_current_model(registry)
     if metadata is None:
         raise FileNotFoundError("Ingen aktiv model i modelregistret")
@@ -407,8 +495,13 @@ def predict_from_registry(
     # Keep native runtimes ordered consistently with training.
     tft_values, tft_explanations = _predict_tft(history, future, metadata, directory)
     xgb_values, xgb_explanations = _predict_xgb(history, future, metadata, directory)
-    return future, xgb_values, tft_values, metadata, {
-        "xgb": xgb_explanations, "tft": tft_explanations,
+    summer_xgb_values, summer_xgb_explanations = _predict_summer_xgb(
+        history, future, metadata, directory
+    )
+    return future, xgb_values, summer_xgb_values, tft_values, metadata, {
+        "xgb": xgb_explanations,
+        "summer_xgb": summer_xgb_explanations,
+        "tft": tft_explanations,
     }
 
 
