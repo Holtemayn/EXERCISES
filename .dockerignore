@@ -2,7 +2,11 @@
 .env
 .venv
 /data
-artifacts
+artifacts/*
+!artifacts/models/
+artifacts/models/*
+!artifacts/models/production/
+!artifacts/models/production/**
 lightning_logs
 dashboard/dist
 dashboard/node_modules
