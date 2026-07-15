@@ -1,6 +1,7 @@
 const locale = "da-DK";
 const currency = new Intl.NumberFormat(locale, {style: "currency", currency: "DKK", maximumFractionDigits: 0});
 const integer = new Intl.NumberFormat(locale, {maximumFractionDigits: 0});
+const decimal = new Intl.NumberFormat(locale, {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const percent = new Intl.NumberFormat(locale, {style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1});
 const shortDay = new Intl.DateTimeFormat(locale, {weekday: "short"});
 const dayMonth = new Intl.DateTimeFormat(locale, {day: "numeric", month: "short"});
@@ -9,12 +10,162 @@ const dateTime = new Intl.DateTimeFormat(locale, {day: "numeric", month: "short"
 const parseDate = value => new Date(`${value}T12:00:00`);
 const weekdays = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
 const byId = id => document.getElementById(id);
+const staffingShifts = [
+  {key: "08-12", label: "08–12", hours: 4},
+  {key: "08-16", label: "08–16", hours: 8},
+  {key: "12-16", label: "12–16", hours: 4},
+  {key: "12-20", label: "12–20", hours: 8},
+  {key: "16-22", label: "16–22", hours: 6}
+];
+const fallbackDaypartShares = {morning: 0.10, lunch: 0.28, afternoon: 0.48, evening: 0.14};
+const defaultStaffingRules = {
+  morning: {duration_hours: 2, minimum_average_headcount: 2},
+  lunch: {duration_hours: 2.5, minimum_average_headcount: 3},
+  afternoon: {duration_hours: 4.5, minimum_average_headcount: 2},
+  evening: {duration_hours: 4, minimum_average_headcount: 2}
+};
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
 })[character]);
 
 function mean(values) {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : 0;
+}
+
+export function optimizeStaffingPlan(day, daypartRows = [], staffing = {}) {
+  const target = staffing.target || 800;
+  const forecastHours = (day.xgb || 0) / target;
+  const plandayHours = staffing.planday_hours?.[day.date] ?? 0;
+  const rules = {...defaultStaffingRules, ...(staffing.rules || {})};
+  const actualRows = daypartRows.filter(row => row.date === day.date);
+  const usedFallback = actualRows.length < 4;
+  const revenue = Object.fromEntries(Object.keys(rules).map(part => {
+    const row = actualRows.find(value => value.daypart === part);
+    return [part, row?.predicted_net_sales ?? day.xgb * fallbackDaypartShares[part]];
+  }));
+  const needed = Object.fromEntries(Object.entries(rules).map(([part, rule]) => [part, Math.ceil(Math.max(
+    rule.minimum_average_headcount || 0,
+    revenue[part] / (target * rule.duration_hours)
+  ))]));
+  const blocks = [
+    {key: "08-12", label: "08–12", hours: 4, required: Math.max(1, needed.morning, needed.lunch)},
+    {key: "12-16", label: "12–16", hours: 4, required: Math.max(needed.lunch, needed.afternoon)},
+    {key: "16-20", label: "16–20", hours: 4, required: Math.max(needed.afternoon, needed.evening)},
+    {key: "20-22", label: "20–22", hours: 2, required: needed.evening}
+  ];
+  const theoreticalHours = 1 + Object.entries(rules).reduce((sum, [part, rule]) => sum + Math.max(
+    rule.duration_hours * (rule.minimum_average_headcount || 0),
+    revenue[part] / target
+  ), 0);
+  const maximum = Math.max(...blocks.map(block => block.required), 1) + 2;
+  let best = null;
+  for (let b = 0; b <= maximum; b += 1) {
+    for (let d = 0; d <= maximum; d += 1) {
+      for (let e = blocks[3].required; e <= maximum; e += 1) {
+        if (d + e < blocks[2].required) continue;
+        const a = Math.max(0, blocks[0].required - b);
+        const c = Math.max(0, blocks[1].required - b - d);
+        const counts = [a, b, c, d, e];
+        const coverage = [a + b, b + c + d, d + e, e];
+        const totalHours = counts.reduce((sum, count, index) => sum + count * staffingShifts[index].hours, 0);
+        const totalShifts = counts.reduce((sum, count) => sum + count, 0);
+        const score = totalHours * 1000 + totalShifts;
+        if (!best || score < best.score) best = {score, counts, coverage, totalHours};
+      }
+    }
+  }
+  return {
+    date: day.date, target, usedFallback, revenue, needed,
+    shifts: staffingShifts.map((shift, index) => ({...shift, count: best.counts[index]})),
+    blocks: blocks.map((block, index) => ({...block, planned: best.coverage[index]})),
+    totalHours: best.totalHours,
+    requiredHours: forecastHours,
+    operationalHours: theoreticalHours,
+    plandayHours,
+    plandayDifference: plandayHours - forecastHours,
+    excessHours: best.totalHours - theoreticalHours
+  };
+}
+
+function signedHours(value) {
+  return `${value >= 0 ? "+" : "−"}${decimal.format(Math.abs(value))} t`;
+}
+
+function differenceClass(value) {
+  return value < -0.05 ? "under" : value > 0.05 ? "over" : "balanced";
+}
+
+function shiftSummary(plan) {
+  return plan.shifts.filter(shift => shift.count).map(shift => `${shift.count}× ${shift.label}`).join(" · ") || "Ingen vagter";
+}
+
+function weekNumber(value) {
+  const date = new Date(`${value}T00:00:00Z`);
+  const weekday = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - weekday);
+  const start = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil((((date - start) / 86400000) + 1) / 7);
+}
+
+function staffingWeeks(plans) {
+  const byDate = new Map(plans.map(plan => [plan.date, plan]));
+  const first = new Date(`${plans[0].date}T00:00:00Z`);
+  first.setUTCDate(first.getUTCDate() - ((first.getUTCDay() + 6) % 7));
+  const last = new Date(`${plans.at(-1).date}T00:00:00Z`);
+  const weeks = [];
+  for (const monday = new Date(first); monday <= last; monday.setUTCDate(monday.getUTCDate() + 7)) {
+    const dates = Array.from({length: 7}, (_, index) => {
+      const date = new Date(monday);
+      date.setUTCDate(date.getUTCDate() + index);
+      const key = date.toISOString().slice(0, 10);
+      return {date: key, plan: byDate.get(key) || null};
+    });
+    weeks.push({week: weekNumber(dates[0].date), dates});
+  }
+  return weeks;
+}
+
+function renderStaffingPlan(data, days, selectedDate, onSelect) {
+  const plans = days.map(day => optimizeStaffingPlan(day, data.dayparts || [], data.staffing || {}));
+  const plan = plans.find(value => value.date === selectedDate) || plans[0];
+  const shiftCards = plan.shifts.map(shift => `<article class="forecast-shift${shift.count ? " active" : ""}">
+    <span>${shift.label}</span><strong>${shift.count}</strong><small>${shift.count === 1 ? "medarbejder" : "medarbejdere"} · ${shift.count * shift.hours} timer</small>
+  </article>`).join("");
+  const coverageRows = plan.blocks.map(block => `<tr>
+    <th>${block.label}</th><td>${block.required}</td><td>${block.planned}</td><td class="${block.planned === block.required ? "staffing-positive" : ""}">${block.planned - block.required >= 0 ? "+" : ""}${block.planned - block.required}</td>
+  </tr>`).join("");
+  const weekGrids = staffingWeeks(plans).map(week => {
+    const available = week.dates.filter(value => value.plan);
+    const range = `${dayMonth.format(parseDate(available[0].date))}–${dayMonth.format(parseDate(available.at(-1).date))}`;
+    const headers = weekdays.map(label => `<span class="forecast-roster-weekday">${label.slice(0, 3)}</span>`).join("");
+    const cells = week.dates.map(value => {
+      if (!value.plan) return `<span class="forecast-roster-day empty" aria-hidden="true"></span>`;
+      const date = parseDate(value.date);
+      const shifts = value.plan.shifts.filter(shift => shift.count).map((shift, index) => `
+        <span class="forecast-roster-shift shift-${shift.key.replaceAll("-", "")}"><b>${shift.count}×</b> ${shift.label}</span>`).join("");
+      return `<button type="button" class="forecast-roster-day${value.date === plan.date ? " active" : ""}" data-date="${value.date}" aria-pressed="${value.date === plan.date}" aria-label="${fullDate.format(date)}. Forecastet behov ${decimal.format(value.plan.requiredHours)} timer. Planlagt i Planday ${decimal.format(value.plan.plandayHours)} timer. Difference ${signedHours(value.plan.plandayDifference)}. Forslag: ${escapeHtml(shiftSummary(value.plan))}.">
+        <span class="forecast-roster-day-heading"><span><b>${shortDay.format(date)}</b> ${date.getDate()}</span></span>
+        <span class="forecast-roster-metrics">
+          <span><span>Behov</span><strong>${decimal.format(value.plan.requiredHours)} t</strong></span>
+          <span><span>Planday</span><strong>${decimal.format(value.plan.plandayHours)} t</strong></span>
+          <span class="${differenceClass(value.plan.plandayDifference)}"><span>Difference</span><strong>${signedHours(value.plan.plandayDifference)}</strong></span>
+        </span>
+        <span class="forecast-roster-shifts">${shifts}</span>
+      </button>`;
+    }).join("");
+    return `<section class="forecast-roster-week"><div class="forecast-roster-week-heading"><h4>Uge ${week.week}</h4><span>${range}</span></div><div class="forecast-week-grid">${headers}${cells}</div></section>`;
+  }).join("");
+  const legend = staffingShifts.map(shift => `<span><i class="shift-${shift.key.replaceAll("-", "")}"></i>${shift.label}</span>`).join("");
+  byId("forecast-staffing-plan").innerHTML = `
+    <div class="forecast-staffing-heading"><div><span>Valgt dag</span><strong>${fullDate.format(parseDate(plan.date))}</strong></div><div><span>Forecastet behov</span><strong>${decimal.format(plan.requiredHours)} timer</strong><small>${currency.format(plan.target)} pr. medarbejdertime</small></div><div><span>Planlagt i Planday</span><strong>${decimal.format(plan.plandayHours)} timer</strong></div><div class="forecast-staffing-difference ${differenceClass(plan.plandayDifference)}"><span>Difference</span><strong>${signedHours(plan.plandayDifference)}</strong><small>Planday − behov</small></div></div>
+    <div class="forecast-shift-grid">${shiftCards}</div>
+    <div class="forecast-roster-heading"><h4>Ugeplan</h4><div class="forecast-roster-legend" aria-label="Vagttyper">${legend}</div></div>
+    <div class="forecast-roster-weeks">${weekGrids}</div>
+    <div class="forecast-coverage-detail"><h4>Dækning på den valgte dag</h4><div class="staffing-table-wrap"><table class="staffing-pattern-table forecast-coverage-table"><thead><tr><th>Tidsrum</th><th>Behov</th><th>Planlagt</th><th>Buffer</th></tr></thead><tbody>${coverageRows}</tbody></table></div></div>
+    <p class="forecast-staffing-note">Forecastet behov = forventet dagsomsætning ÷ ${currency.format(plan.target)} pr. medarbejdertime. Difference = timer planlagt i Planday − forecastet behov; plus betyder flere planlagte timer, og minus betyder færre. Vagtforslaget bruger desuden dagpartsfordelingen og minimumsbemandingen. ${plan.usedFallback ? "Denne dag bruger en midlertidig standardfordeling, fordi dagpartsforecastet mangler. " : ""}Forslaget tager endnu ikke højde for medarbejdernes tilgængelighed, kompetencer, pauser eller individuelle arbejdstidsregler.</p>`;
+  byId("forecast-staffing-plan").querySelectorAll(".forecast-roster-day[data-date]").forEach(button => {
+    button.onclick = () => onSelect(button.dataset.date);
+  });
 }
 
 function eventLabels(day) {
@@ -189,6 +340,13 @@ export function createForecastCalendar(data) {
   }
   let selectedDate = days[0].date;
 
+  function selectDate(value) {
+    selectedDate = value;
+    renderCalendar();
+    renderDetail();
+    renderStaffingPlan(data, days, selectedDate, selectDate);
+  }
+
   byId("forecast-title").textContent = `${dayMonth.format(parseDate(days[0].date))}–${dayMonth.format(parseDate(days[days.length - 1].date))}`;
   byId("forecast-coverage").textContent = `Vejr kørt ${dateTime.format(new Date(data.weather_run_at))} · trænet t.o.m. ${dayMonth.format(parseDate(data.training_through))}`;
 
@@ -259,7 +417,7 @@ export function createForecastCalendar(data) {
         <span class="forecast-model-row"><span>TFT-alt.</span><strong>${currency.format(day.tft)}</strong></span>
         <span class="forecast-mini-bar"><i class="tft" style="width:${day.tft / maxValue * 100}%"></i></span>
         <span class="forecast-weather">${weatherLabel(day)}</span>`;
-      button.onclick = () => { selectedDate = day.date; renderCalendar(); renderDetail(); };
+      button.onclick = () => selectDate(day.date);
       return button;
     });
     container.replaceChildren(...headers, ...padding, ...cards);
@@ -295,5 +453,6 @@ export function createForecastCalendar(data) {
   renderCalendar();
   renderForecastComparison(days);
   renderDetail();
+  renderStaffingPlan(data, days, selectedDate, selectDate);
   renderHistory(data);
 }
