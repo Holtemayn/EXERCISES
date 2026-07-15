@@ -28,6 +28,11 @@ h2, h3, p { margin: 0; }
   color: var(--theme-foreground-muted); font-size: 0.82rem;
 }
 .period-selector { display: flex; align-items: stretch; gap: 0.45rem; margin-bottom: 2rem; }
+.report-view-modes {
+  display: grid; grid-template-columns: repeat(5, minmax(6rem, 1fr)); gap: 0.45rem;
+  max-width: 46rem; margin-bottom: 1rem;
+}
+.report-view-modes .period-choice { font-weight: 600; }
 .year-control { display: grid; gap: 0.25rem; }
 .year-control select, .period-choice {
   min-height: 2.35rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.35rem;
@@ -45,6 +50,12 @@ h2, h3, p { margin: 0; }
 .metric-inline strong { font-size: 1.25rem; }
 .chart { width: 100%; min-width: 0; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--sans-serif); }
+.primary-focus {
+  margin-top: 1.25rem; padding: 1rem; border: solid 1px var(--theme-foreground-faintest);
+  border-radius: 0.45rem; background: var(--theme-background-alt);
+}
+.primary-focus-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.35rem; flex-wrap: wrap; }
+.primary-focus-heading span { color: var(--theme-foreground-muted); font-size: 0.82rem; }
 .axis-label, .value-label { font-size: 11px; }
 .daypart-range-label { font-size: 10px; }
 .category-label { font-size: 12px; }
@@ -201,6 +212,7 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 @media (max-width: 760px) {
+  .report-view-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
   .period-selector { align-items: start; }
   .choice-row { grid-auto-flow: initial; grid-template-columns: repeat(6, minmax(2.75rem, 1fr)); }
   .details-grid { grid-template-columns: 1fr; }

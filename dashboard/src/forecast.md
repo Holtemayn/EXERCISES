@@ -5,9 +5,7 @@ toc: false
 # CafeCaster
 
 <nav class="report-nav" aria-label="Rapporter">
-  <a href="/">Daglig rapport</a>
-  <a href="/months">Månedsrapport</a>
-  <a href="/weeks">Ugerapport</a>
+  <a href="/">Salgsrapport</a>
   <a href="/events">Events / ferier</a>
   <a class="active" href="/forecast">Forecast</a>
   <a href="/staffing">Bemanding</a>

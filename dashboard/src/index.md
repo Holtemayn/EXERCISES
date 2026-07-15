@@ -5,30 +5,34 @@ toc: false
 # CafeCaster
 
 <nav class="report-nav" aria-label="Rapporter">
-  <a class="active" href="/">Daglig rapport</a>
-  <a href="/months">Månedsrapport</a>
-  <a href="/weeks">Ugerapport</a>
+  <a class="active" href="/">Salgsrapport</a>
   <a href="/events">Events / ferier</a>
   <a href="/forecast">Forecast</a>
   <a href="/staffing">Bemanding</a>
 </nav>
 
 <div class="dashboard-heading">
-  <div><div class="eyebrow">Daglig rapport</div><h2 id="report-title"></h2></div>
+  <div><div class="eyebrow">Salgsrapport</div><h2 id="report-title"></h2></div>
   <div id="coverage" class="freshness"></div>
 </div>
 
-<div class="period-selector" aria-label="Vælg måned">
+<div id="report-view-modes" class="report-view-modes" aria-label="Vælg rapportvisning"></div>
+
+<div class="period-selector" aria-label="Vælg periode">
   <label class="year-control"><span class="sr-only">År</span><select id="year-select" aria-label="År"></select></label>
   <div id="month-choices" class="choice-row"></div>
 </div>
 
 <section aria-labelledby="primary-title">
   <div class="section-heading">
-    <div><h3 id="primary-title">Daglig omsætning</h3><p>Vælg eller fravælg en dag. Alle grafer følger dit valg.</p></div>
+    <div><h3 id="primary-title">Omsætning pr. måned</h3><p id="primary-description">Alle årets måneder. Vælg en søjle for at filtrere resten af rapporten.</p></div>
     <div id="period-total" class="metric-inline"></div>
   </div>
   <div id="primary-chart" class="chart"></div>
+  <div id="primary-focus" class="primary-focus" hidden>
+    <div class="primary-focus-heading"><strong>Forstørret sammenligning</strong><span>Skalaen er tilpasset de aktuelle værdier. Hovedgrafen beholder sin faste y-akse.</span></div>
+    <div id="primary-focus-chart" class="chart"></div>
+  </div>
 </section>
 
 <div id="selected-summary" class="selected-summary" aria-live="polite"></div>
@@ -59,5 +63,5 @@ const [data, weather] = await Promise.all([
   FileAttachment("./data/crossfilter.json").json(),
   FileAttachment("./data/weather.json").json()
 ]);
-createReport(data, "daily", {weather});
+createReport(data, "months", {weather});
 ```

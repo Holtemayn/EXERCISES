@@ -4,6 +4,7 @@ const purchaseValue = new Intl.NumberFormat(locale, {style: "currency", currency
 const number = new Intl.NumberFormat(locale, {maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat(locale, {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const monthLong = new Intl.DateTimeFormat(locale, {month: "long", year: "numeric"});
+const monthOnly = new Intl.DateTimeFormat(locale, {month: "long"});
 const monthShort = new Intl.DateTimeFormat(locale, {month: "short"});
 const fullDate = new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long", year: "numeric"});
 const weekdayNames = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
@@ -67,8 +68,9 @@ function activate(group, callback) {
   });
 }
 
-export function createReport(raw, mode, options = {}) {
+export function createReport(raw, initialMode, options = {}) {
   const byId = id => document.getElementById(id);
+  let mode = initialMode;
   const eventRows = options.events || [];
   const weatherRows = (options.weather?.rows || []).map(row => ({
     date: row[0], hour: row[1], temperature: row[2], precipitation: row[3], sunshineSeconds: row[4],
@@ -85,14 +87,14 @@ export function createReport(raw, mode, options = {}) {
     const context = iso(date);
     return {date, month: date.slice(0, 7), calendarYear: date.slice(0, 4), ...context};
   });
-  const availableYears = [...new Set((mode === "events" ? eventRows : metas).map(row =>
+  const availableYears = () => [...new Set((mode === "events" ? eventRows : metas).map(row =>
     mode === "weeks" ? String(row.year) : (row.calendarYear || row.date.slice(0, 4))
   ))];
   const today = currentCopenhagenDate();
   const todayMeta = {date: today, month: today.slice(0, 7), calendarYear: today.slice(0, 4), ...iso(today)};
   const latestMeta = metas[metas.length - 1];
   const preferredYear = mode === "weeks" ? String(todayMeta.year) : todayMeta.calendarYear;
-  let year = availableYears.includes(preferredYear) ? preferredYear : availableYears.at(-1);
+  let year = availableYears().includes(preferredYear) ? preferredYear : availableYears().at(-1);
   let month = metas.some(meta => meta.month === todayMeta.month) ? todayMeta.month : latestMeta.month;
   let weekday = todayMeta.weekday;
   let weekView = "week";
@@ -104,36 +106,45 @@ export function createReport(raw, mode, options = {}) {
   let resizeFrame;
 
   function inBase(meta) {
-    if (mode === "daily") return meta.month === month;
-    if (mode === "months") return meta.calendarYear === year;
+    if (mode === "daily") return (year === "all" || meta.calendarYear === year) && meta.month.slice(5) === month.slice(5);
+    if (mode === "months") return year === "all" || meta.calendarYear === year;
+    if (mode === "years") return true;
+    if (mode === "weekdays") return year === "all" || meta.calendarYear === year;
     if (mode === "events") {
       const event = eventByDate.get(meta.date);
       return meta.calendarYear === year && event &&
         (selectedEventType === null || event.types.includes(selectedEventType));
     }
-    return String(meta.year) === year && (weekView === "week" || meta.weekday === weekday);
+    return (year === "all" || String(meta.year) === year) && (weekView === "week" || meta.weekday === weekday);
   }
 
   function primaryKey(meta) {
     if (mode === "weeks" && weekView === "week") return String(meta.week);
-    return mode === "months" ? meta.month : meta.date;
-  }
-
-  function chooseDefaultPrimary() {
-    const candidates = metas.filter(inBase);
-    if (mode === "months") {
-      const current = candidates.find(meta => meta.month === todayMeta.month);
-      primary = (current || candidates.at(-1))?.month || null;
-    } else if (mode === "weeks" && weekView === "week") {
-      const current = candidates.find(meta => meta.week === todayMeta.week);
-      primary = String((current || candidates.at(-1))?.week || "") || null;
-    } else {
-      primary = candidates.at(-1)?.date || null;
-    }
+    if (mode === "years") return meta.calendarYear;
+    if (mode === "weekdays") return String(meta.weekday);
+    if (mode === "months") return year === "all" ? meta.month.slice(5) : meta.month;
+    if (mode === "daily") return year === "all" ? meta.date.slice(8) : meta.date;
+    return meta.date;
   }
 
   if (mode === "daily") year = month.slice(0, 4);
-  chooseDefaultPrimary();
+
+  function clearPrimary() {
+    primary = null;
+  }
+
+  function syncPeriodToMode() {
+    const years = availableYears();
+    const preferred = mode === "weeks" ? String(todayMeta.year) : todayMeta.calendarYear;
+    if (year !== "all" && !years.includes(year)) year = years.includes(preferred) ? preferred : years.at(-1);
+    if (mode === "daily") {
+      const months = [...new Set(metas.filter(meta => year === "all" || meta.calendarYear === year).map(meta => meta.month.slice(5)))];
+      const preferredMonth = month.slice(5);
+      const selectedMonth = months.includes(preferredMonth) ? preferredMonth : months.at(-1);
+      month = `${year === "all" ? todayMeta.calendarYear : year}-${selectedMonth}`;
+    }
+    clearPrimary();
+  }
 
   function timeMatches(slot) {
     if (!selectedTime) return true;
@@ -165,6 +176,15 @@ export function createReport(raw, mode, options = {}) {
         result.summary.revenue += revenue;
         result.summary.units += units;
       }
+    }
+    return result;
+  }
+
+  function aggregateReference() {
+    const result = {primary: new Map()};
+    for (const [dateIndex, , , revenue, units] of raw.rows) {
+      const meta = metas[dateIndex];
+      if (inBase(meta)) add(result.primary, primaryKey(meta), revenue, units);
     }
     return result;
   }
@@ -242,7 +262,7 @@ export function createReport(raw, mode, options = {}) {
     };
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
-    const max = Math.max(...rows.map(row => Math.max(0, row.revenue)), 1);
+    const max = Math.max(options.maximum || 0, ...rows.map(row => Math.max(0, row.revenue)), 1);
     const step = innerWidth / Math.max(rows.length, 1);
     const barWidth = Math.max(2.5, step * 0.68);
     const colors = palette();
@@ -319,6 +339,31 @@ export function createReport(raw, mode, options = {}) {
   }
 
   function renderControls() {
+    const reportViewChoices = byId("report-view-modes");
+    if (reportViewChoices) {
+      const currentView = mode;
+      const views = [
+        ["years", "År"],
+        ["months", "Måned"],
+        ["weeks", "Uge"],
+        ["weekdays", "Ugedag"],
+        ["daily", "Dag"]
+      ];
+      reportViewChoices.replaceChildren(...views.map(([value, label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `period-choice${currentView === value ? " active" : ""}`;
+        button.textContent = label;
+        button.setAttribute("aria-pressed", String(currentView === value));
+        button.onclick = () => {
+          mode = value;
+          weekView = "week";
+          syncPeriodToMode();
+          render();
+        };
+        return button;
+      }));
+    }
     const weekViewChoices = byId("week-view-modes");
     if (weekViewChoices) {
       weekViewChoices.replaceChildren(...[["week", "Uge"], ["weekday", "Ugedag"]].map(([value, label]) => {
@@ -327,49 +372,53 @@ export function createReport(raw, mode, options = {}) {
         button.className = `period-choice${weekView === value ? " active" : ""}`;
         button.textContent = label;
         button.setAttribute("aria-pressed", String(weekView === value));
-        button.onclick = () => { weekView = value; chooseDefaultPrimary(); render(); };
+        button.onclick = () => { weekView = value; clearPrimary(); render(); };
         return button;
       }));
     }
     const select = byId("year-select");
-    select.replaceChildren(...availableYears.map(value => {
+    select.closest(".year-control").hidden = mode === "years";
+    const yearOptions = reportViewChoices ? ["all", ...availableYears()] : availableYears();
+    select.replaceChildren(...yearOptions.map(value => {
       const option = document.createElement("option");
-      option.value = value; option.textContent = value; option.selected = value === year;
+      option.value = value; option.textContent = value === "all" ? "Alle år" : value; option.selected = value === year;
       return option;
     }));
     select.onchange = event => {
       year = event.target.value;
       if (mode === "daily") {
-        const candidate = `${year}-${month.slice(5)}`;
-        const yearMonths = [...new Set(metas.filter(meta => meta.calendarYear === year).map(meta => meta.month))];
-        month = yearMonths.includes(candidate) ? candidate : yearMonths.at(-1);
+        const yearMonths = [...new Set(metas.filter(meta => year === "all" || meta.calendarYear === year).map(meta => meta.month.slice(5)))];
+        const selectedMonth = yearMonths.includes(month.slice(5)) ? month.slice(5) : yearMonths.at(-1);
+        month = `${year === "all" ? todayMeta.calendarYear : year}-${selectedMonth}`;
       }
-      chooseDefaultPrimary();
+      clearPrimary();
       render();
     };
     const monthChoices = byId("month-choices");
     if (monthChoices) {
-      const monthsWithData = new Set(metas.map(meta => meta.month));
+      monthChoices.hidden = mode !== "daily";
+      const monthsWithData = new Set(metas.filter(meta => year === "all" || meta.calendarYear === year).map(meta => meta.month.slice(5)));
       monthChoices.replaceChildren(...Array.from({length: 12}, (_, index) => {
-        const key = `${year}-${String(index + 1).padStart(2, "0")}`;
+        const monthNumber = String(index + 1).padStart(2, "0");
+        const key = `${year === "all" ? todayMeta.calendarYear : year}-${monthNumber}`;
         const button = document.createElement("button");
-        button.type = "button"; button.className = `period-choice${key === month ? " active" : ""}`;
+        button.type = "button"; button.className = `period-choice${monthNumber === month.slice(5) ? " active" : ""}`;
         button.textContent = monthShort.format(parseDate(`${key}-01`)).replace(".", "");
-        button.disabled = !monthsWithData.has(key); button.setAttribute("aria-pressed", String(key === month));
-        button.onclick = () => { month = key; chooseDefaultPrimary(); render(); };
+        button.disabled = !monthsWithData.has(monthNumber); button.setAttribute("aria-pressed", String(monthNumber === month.slice(5)));
+        button.onclick = () => { month = key; clearPrimary(); render(); };
         return button;
       }));
     }
     const weekdayChoices = byId("weekday-choices");
     if (weekdayChoices) {
-      weekdayChoices.hidden = mode === "weeks" && weekView !== "weekday";
+      weekdayChoices.hidden = mode !== "weeks" || weekView !== "weekday";
       weekdayChoices.replaceChildren(...weekdayNames.map((name, index) => {
         const value = index + 1;
         const button = document.createElement("button");
         button.type = "button"; button.className = `period-choice${value === weekday ? " active" : ""}`;
         button.textContent = name.slice(0, 3); button.setAttribute("aria-label", name);
         button.setAttribute("aria-pressed", String(value === weekday));
-        button.onclick = () => { weekday = value; chooseDefaultPrimary(); render(); };
+        button.onclick = () => { weekday = value; clearPrimary(); render(); };
         return button;
       }));
     }
@@ -392,7 +441,7 @@ export function createReport(raw, mode, options = {}) {
           if (value !== null && !eventRows.some(event => event.date.startsWith(`${year}-`) && event.types.includes(value))) {
             year = eventRows.filter(event => event.types.includes(value)).at(-1)?.date.slice(0, 4) || year;
           }
-          chooseDefaultPrimary();
+          clearPrimary();
           render();
         };
         return button;
@@ -415,21 +464,44 @@ export function createReport(raw, mode, options = {}) {
         }));
     }
     if (mode === "daily") {
-      const [y, m] = month.split("-").map(Number);
-      const days = new Date(y, m, 0).getDate();
-      const available = new Set(metas.filter(meta => meta.month === month).map(meta => meta.date));
+      const monthNumber = Number(month.slice(5));
+      const days = new Date(year === "all" ? 2024 : Number(year), monthNumber, 0).getDate();
+      const available = new Set(metas.filter(inBase).map(meta => year === "all" ? meta.date.slice(8) : meta.date));
       return Array.from({length: days}, (_, index) => {
-        const key = `${month}-${String(index + 1).padStart(2, "0")}`;
+        const day = String(index + 1).padStart(2, "0");
+        const key = year === "all" ? day : `${month}-${day}`;
         const value = values.get(key) || {revenue: 0, units: 0};
-        return {key, label: String(index + 1), longLabel: fullDate.format(parseDate(key)), selectable: available.has(key), ...value};
+        const longLabel = year === "all" ? `${index + 1}. ${monthOnly.format(parseDate(`2024-${month.slice(5)}-01`))} på tværs af alle år` : fullDate.format(parseDate(key));
+        return {key, label: String(index + 1), longLabel, selectable: available.has(key), ...value};
       });
     }
     if (mode === "months") {
-      const available = new Set(metas.filter(meta => meta.calendarYear === year).map(meta => meta.month));
+      const available = new Set(metas.filter(inBase).map(meta => year === "all" ? meta.month.slice(5) : meta.month));
       return Array.from({length: 12}, (_, index) => {
-        const key = `${year}-${String(index + 1).padStart(2, "0")}`;
+        const monthNumber = String(index + 1).padStart(2, "0");
+        const key = year === "all" ? monthNumber : `${year}-${monthNumber}`;
         const value = values.get(key) || {revenue: 0, units: 0};
-        return {key, label: monthShort.format(parseDate(`${key}-01`)).replace(".", ""), longLabel: monthLabel(key), selectable: available.has(key), ...value};
+        const date = parseDate(`2024-${monthNumber}-01`);
+        const longLabel = year === "all" ? `${monthOnly.format(date)} på tværs af alle år` : monthLabel(key);
+        return {key, label: monthShort.format(date).replace(".", ""), longLabel, selectable: available.has(key), ...value};
+      });
+    }
+    if (mode === "years") {
+      const years = [...new Set(metas.map(meta => meta.calendarYear))];
+      return years.map(key => ({
+        key, label: key, longLabel: `Året ${key}`, selectable: true,
+        ...(values.get(key) || {revenue: 0, units: 0})
+      }));
+    }
+    if (mode === "weekdays") {
+      const available = new Set(metas.filter(inBase).map(meta => meta.weekday));
+      return weekdayNames.map((label, index) => {
+        const key = String(index + 1);
+        return {
+          key, label: label.slice(0, 3), longLabel: year === "all" ? `${weekdayPlural[index]} på tværs af alle år` : `${weekdayPlural[index]} i ${year}`,
+          selectable: available.has(index + 1),
+          ...(values.get(key) || {revenue: 0, units: 0})
+        };
       });
     }
     const available = new Map(metas.filter(inBase).map(meta => [meta.week, meta.date]));
@@ -438,7 +510,7 @@ export function createReport(raw, mode, options = {}) {
       const key = weekView === "week" ? String(week) : available.get(week) || `week-${week}`;
       const value = available.has(week) ? values.get(key) || {revenue: 0, units: 0} : {revenue: 0, units: 0};
       const longLabel = !available.has(week) ? `Uge ${week}`
-        : weekView === "week" ? `ISO-uge ${week} i ${year}` : `Uge ${week}, ${fullDate.format(parseDate(key))}`;
+        : weekView === "week" ? year === "all" ? `ISO-uge ${week} på tværs af alle år` : `ISO-uge ${week} i ${year}` : `Uge ${week}, ${fullDate.format(parseDate(key))}`;
       return {key, label: String(week), longLabel, selectable: available.has(week), ...value};
     });
   }
@@ -462,22 +534,40 @@ export function createReport(raw, mode, options = {}) {
     const baseRows = primaryRows(aggregated.primary);
     const total = baseRows.reduce((sum, row) => sum + row.revenue, 0);
     const activeDays = metas.filter(inBase).length;
+    const primaryTitle = byId("primary-title");
+    const primaryDescription = byId("primary-description");
     if (mode === "daily") {
-      byId("report-title").textContent = monthLabel(month);
-      byId("coverage").textContent = month === raw.latestDate.slice(0, 7) ? `Data til og med ${fullDate.format(parseDate(raw.latestDate))}` : `${activeDays} salgsdage`;
+      const selectedMonth = monthOnly.format(parseDate(`2024-${month.slice(5)}-01`));
+      byId("report-title").textContent = year === "all" ? `${selectedMonth} på tværs af alle år` : monthLabel(month);
+      byId("coverage").textContent = year !== "all" && month === raw.latestDate.slice(0, 7) ? `Data til og med ${fullDate.format(parseDate(raw.latestDate))}` : `${activeDays} salgsdage`;
+      primaryTitle.textContent = "Daglig omsætning";
+      if (primaryDescription) primaryDescription.textContent = "Alle dage i den valgte måned. Vælg en søjle for at filtrere resten af rapporten.";
     } else if (mode === "months") {
-      byId("report-title").textContent = `Måneder i ${year}`;
-      byId("coverage").textContent = `${new Set(metas.filter(inBase).map(meta => meta.month)).size} måneder med data`;
+      byId("report-title").textContent = year === "all" ? "Måneder på tværs af alle år" : `Måneder i ${year}`;
+      byId("coverage").textContent = `${new Set(metas.filter(inBase).map(meta => meta.month.slice(5))).size} måneder med data`;
+      primaryTitle.textContent = "Omsætning pr. måned";
+      if (primaryDescription) primaryDescription.textContent = "Alle årets måneder. Vælg en søjle for at filtrere resten af rapporten.";
+    } else if (mode === "years") {
+      byId("report-title").textContent = "Omsætning pr. år";
+      byId("coverage").textContent = `${new Set(metas.map(meta => meta.calendarYear)).size} år med data`;
+      primaryTitle.textContent = "Omsætning pr. år";
+      if (primaryDescription) primaryDescription.textContent = "Alle år med salgsdata. Vælg en søjle for at filtrere resten af rapporten.";
+    } else if (mode === "weekdays") {
+      byId("report-title").textContent = year === "all" ? "Ugedage på tværs af alle år" : `Ugedage i ${year}`;
+      byId("coverage").textContent = `${activeDays} salgsdage med data`;
+      primaryTitle.textContent = "Omsætning pr. ugedag";
+      if (primaryDescription) primaryDescription.textContent = "Alle ugens syv dage. Vælg en søjle for at filtrere resten af rapporten.";
     } else if (mode === "events") {
       byId("report-title").textContent = `Events og ferier i ${year}`;
       byId("coverage").textContent = `${activeDays} eventdage med salgsdata`;
     } else {
-      byId("report-title").textContent = weekView === "week" ? `Uger i ${year}` : `${weekdayNames[weekday - 1]}e i ${year}`;
+      byId("report-title").textContent = weekView === "week"
+        ? year === "all" ? "Uger på tværs af alle år" : `Uger i ${year}`
+        : year === "all" ? `${weekdayNames[weekday - 1]}e på tværs af alle år` : `${weekdayNames[weekday - 1]}e i ${year}`;
       byId("coverage").textContent = weekView === "week"
         ? `${new Set(metas.filter(inBase).map(meta => meta.week)).size} uger med data`
         : `${activeDays} ${weekdayPlural[weekday - 1]} med data`;
-      byId("primary-title").textContent = weekView === "week" ? "Omsætning pr. uge" : "Omsætning på ugedagen gennem årets uger";
-      const primaryDescription = byId("primary-description");
+      primaryTitle.textContent = weekView === "week" ? "Omsætning pr. uge" : "Omsætning på ugedagen gennem årets uger";
       if (primaryDescription) primaryDescription.textContent = weekView === "week"
         ? "Hver søjle samler alle salgsdage i én ISO-uge. Vælg eller fravælg en uge."
         : "Hver søjle er den valgte ugedag i én ISO-uge. Vælg eller fravælg en uge.";
@@ -495,11 +585,19 @@ export function createReport(raw, mode, options = {}) {
 
   function renderSummary(summary) {
     let period = mode === "weeks" ? (primary
-      ? weekView === "week" ? `ISO-uge ${primary} i ${year}` : fullDate.format(parseDate(primary))
-      : weekView === "week" ? `Alle uger i ${year}` : `Alle ${weekdayPlural[weekday - 1]} i ${year}`)
-      : mode === "months" ? (primary ? monthLabel(primary) : `Hele ${year}`)
+      ? weekView === "week" ? year === "all" ? `ISO-uge ${primary} på tværs af alle år` : `ISO-uge ${primary} i ${year}` : fullDate.format(parseDate(primary))
+      : weekView === "week" ? year === "all" ? "Alle uger på tværs af alle år" : `Alle uger i ${year}` : `Alle ${weekdayPlural[weekday - 1]} i ${year}`)
+      : mode === "months" ? (primary
+        ? year === "all" ? `${monthOnly.format(parseDate(`2024-${primary}-01`))} på tværs af alle år` : monthLabel(primary)
+        : year === "all" ? "Alle måneder på tværs af alle år" : `Hele ${year}`)
+      : mode === "years" ? (primary ? `Året ${primary}` : "Alle år")
+      : mode === "weekdays" ? (primary
+        ? year === "all" ? `${weekdayPlural[Number(primary) - 1]} på tværs af alle år` : `${weekdayPlural[Number(primary) - 1]} i ${year}`
+        : year === "all" ? "Alle ugedage på tværs af alle år" : `Alle ugedage i ${year}`)
+      : mode === "daily" ? (primary
+        ? year === "all" ? `${Number(primary)}. ${monthOnly.format(parseDate(`2024-${month.slice(5)}-01`))} på tværs af alle år` : fullDate.format(parseDate(primary))
+        : year === "all" ? `${monthOnly.format(parseDate(`2024-${month.slice(5)}-01`))} på tværs af alle år` : monthLabel(month))
       : primary ? (mode === "events" ? `${eventByDate.get(primary)?.names || "Event"} · ${fullDate.format(parseDate(primary))}` : fullDate.format(parseDate(primary)))
-      : mode === "daily" ? monthLabel(month)
       : mode === "events" ? `Alle events i ${year}` : `Alle ${weekdayPlural[weekday - 1]} i ${year}`;
     const filters = [selectedGroup, selectedProduct && entities.find(entity => entity.key === selectedProduct)?.name,
       selectedTime && (selectedTime.type === "hour" ? `kl. ${String(selectedTime.value).padStart(2, "0")}` : dayparts.find(part => part.key === selectedTime.value)?.label)
@@ -623,15 +721,38 @@ export function createReport(raw, mode, options = {}) {
   function render() {
     renderControls();
     const aggregated = aggregate();
+    const reference = aggregateReference();
     renderHeader(aggregated);
     const mainRows = primaryRows(aggregated.primary);
+    const referenceRows = primaryRows(reference.primary);
+    const stableMaximum = Math.max(...referenceRows.map(row => Math.max(0, row.revenue)), 1);
+    const currentMaximum = Math.max(...mainRows.map(row => Math.max(0, row.revenue)), 0);
     verticalChart(byId("primary-chart"), mainRows, {
       selected: primary,
-      aria: mode === "daily" ? "Daglig omsætning" : mode === "months" ? "Omsætning pr. måned" : mode === "events" ? "Omsætning på eventdage" : weekView === "week" ? "Omsætning pr. ISO-uge" : "Omsætning på den valgte ugedag gennem årets uger",
-      axis: mode === "daily" ? "Dag i måneden" : mode === "months" ? "Måned" : mode === "events" ? "Eventdato" : "ISO-uge",
+      maximum: stableMaximum,
+      aria: mode === "daily" ? "Daglig omsætning" : mode === "months" ? "Omsætning pr. måned" : mode === "years" ? "Omsætning pr. år" : mode === "weekdays" ? "Omsætning pr. ugedag" : mode === "events" ? "Omsætning på eventdage" : "Omsætning pr. ISO-uge",
+      axis: mode === "daily" ? "Dag i måneden" : mode === "months" ? "Måned" : mode === "years" ? "År" : mode === "weekdays" ? "Ugedag" : mode === "events" ? "Eventdato" : "ISO-uge",
       labelEvery: width => mode === "weeks" ? (width < 520 ? 5 : 2) : mode === "daily" ? (width < 520 ? 5 : 2) : mode === "events" ? (width < 520 ? 2 : 1) : (width < 520 ? 2 : 1),
       onSelect: value => { primary = value; render(); }
     });
+    const focus = byId("primary-focus");
+    const focusChart = byId("primary-focus-chart");
+    if (focus && focusChart) {
+      const positiveRows = mainRows.filter(row => row.revenue > 0);
+      const showFocus = positiveRows.length >= 2 && currentMaximum > 0 && currentMaximum < stableMaximum * 0.35;
+      focus.hidden = !showFocus;
+      if (showFocus) {
+        verticalChart(focusChart, mainRows, {
+          selected: primary,
+          aria: "Forstørret sammenligning af de aktuelle værdier",
+          axis: mode === "daily" ? "Dag i måneden" : mode === "months" ? "Måned" : mode === "years" ? "År" : mode === "weekdays" ? "Ugedag" : mode === "events" ? "Eventdato" : "ISO-uge",
+          labelEvery: width => mode === "weeks" ? (width < 520 ? 5 : 2) : mode === "daily" ? (width < 520 ? 5 : 2) : mode === "events" ? (width < 520 ? 2 : 1) : (width < 520 ? 2 : 1),
+          onSelect: value => { primary = value; render(); }
+        });
+      } else {
+        focusChart.replaceChildren();
+      }
+    }
     renderSummary(aggregated.summary);
     horizontalChart(byId("group-chart"), topRows(aggregated.groups, "group", 8), {
       selected: selectedGroup, aria: "Produktgrupper efter omsætning",
