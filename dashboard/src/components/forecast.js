@@ -344,7 +344,6 @@ export function createForecastCalendar(data) {
     selectedDate = value;
     renderCalendar();
     renderDetail();
-    renderStaffingPlan(data, days, selectedDate, selectDate);
   }
 
   byId("forecast-title").textContent = `${dayMonth.format(parseDate(days[0].date))}–${dayMonth.format(parseDate(days[days.length - 1].date))}`;
@@ -453,6 +452,5 @@ export function createForecastCalendar(data) {
   renderCalendar();
   renderForecastComparison(days);
   renderDetail();
-  renderStaffingPlan(data, days, selectedDate, selectDate);
   renderHistory(data);
 }

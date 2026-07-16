@@ -11,5 +11,6 @@ await Promise.all([
   rm(resolve(cacheDirectory, "events.json"), {force: true}),
   rm(resolve(cacheDirectory, "weather.json"), {force: true}),
   rm(resolve(cacheDirectory, "staffing.json"), {force: true}),
-  rm(resolve(cacheDirectory, "forecast.json"), {force: true})
+  rm(resolve(cacheDirectory, "forecast.json"), {force: true}),
+  rm(resolve(cacheDirectory, "schedule.json"), {force: true})
 ]);

@@ -8,6 +8,7 @@ toc: false
   <a href="/">Salgsrapport</a>
   <a href="/events">Events / ferier</a>
   <a class="active" href="/forecast">Forecast</a>
+  <a href="/schedule">Vagtplan</a>
   <a href="/staffing">Bemanding</a>
 </nav>
 
@@ -35,16 +36,6 @@ toc: false
 </section>
 
 <div id="forecast-detail" class="forecast-detail" aria-live="polite"></div>
-
-<section class="forecast-staffing-section" aria-labelledby="forecast-staffing-title">
-  <div class="section-heading">
-    <div>
-      <h3 id="forecast-staffing-title">Optimal vagtplan fra forecastet</h3>
-      <p>Sammenlign forecastbehovet ved 800 kr. pr. medarbejdertime med timerne planlagt i Planday. Vagtforslaget kombinerer vagterne 08–12, 08–16, 12–16, 12–20 og 16–22.</p>
-    </div>
-  </div>
-  <div id="forecast-staffing-plan" aria-live="polite"></div>
-</section>
 
 <section class="forecast-history-section" aria-labelledby="forecast-history-title">
   <div class="section-heading forecast-section-heading">

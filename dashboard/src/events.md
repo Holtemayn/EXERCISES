@@ -8,6 +8,7 @@ toc: false
   <a href="/">Salgsrapport</a>
   <a class="active" href="/events">Events / ferier</a>
   <a href="/forecast">Forecast</a>
+  <a href="/schedule">Vagtplan</a>
   <a href="/staffing">Bemanding</a>
 </nav>
 
