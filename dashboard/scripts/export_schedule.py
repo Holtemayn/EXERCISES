@@ -58,7 +58,7 @@ with duckdb.connect(str(DB_PATH), read_only=True) as connection:
                    SUM(net_sales) AS revenue
             FROM training_clean_sales, limits
             WHERE sale_date BETWEEN limits.start_date AND limits.end_date
-              AND minute_of_day BETWEEN 480 AND 1319
+              AND minute_of_day BETWEEN 480 AND 1379
             GROUP BY ALL
         ), daily AS (
             SELECT sale_date, weekday, SUM(revenue) AS daily_revenue
@@ -70,9 +70,9 @@ with duckdb.connect(str(DB_PATH), read_only=True) as connection:
         GROUP BY hourly.weekday, hourly.sale_hour
         ORDER BY hourly.weekday, hourly.sale_hour
     """).fetchall()
-    profiles = {str(day): [0.0] * 14 for day in range(7)}
+    profiles = {str(day): [0.0] * 15 for day in range(7)}
     for weekday, hour, share in profile_rows:
-        if 8 <= hour < 22:
+        if 8 <= hour < 23:
             profiles[str(weekday)][hour - 8] = float(share or 0)
     for values in profiles.values():
         total = sum(values) or 1
@@ -235,7 +235,7 @@ payload = {
     "max_overstaff_ratio": 0.20,
     "overstaff_penalty": 1.25,
     "opening_hour": 8,
-    "closing_hour": 22,
+    "closing_hour": 23,
     "hour_profiles": profiles,
     "naive_forecast_evaluation": naive_2026_evaluation,
     "days": long_days,

@@ -183,12 +183,12 @@ function detail(day, days, data, target) {
   return `<div class="schedule-detail-heading"><div><span>Valgt dag</span><strong>${fullDate.format(parseDate(day.date))}</strong><small>${weather(day)}</small></div><div><span>Optimal plan</span><strong>${decimal.format(difference.optimal.totalHours)} timer</strong><small>${optimalRows.length} vagter · ${data.min_shift_hours}–${data.max_shift_hours} timer</small></div><div><span>Planday</span><strong>${decimal.format(difference.planned.hours)} timer</strong><small>${difference.planned.shifts.length} planlagte vagter</small></div><div><span>${difference.money >= 0 ? "Potentiel besparelse" : "Manglende dækning"}</span><strong class="${difference.money >= 0 ? "staffing-positive" : "staffing-negative"}">${difference.money >= 0 ? currency.format(savings) : `${decimal.format(Math.abs(difference.hours))} timer`}</strong><small>${difference.money >= 0 ? `${decimal.format(Math.max(0, difference.hours))} timer` : "ift. optimal plan"}</small></div></div>
     ${multiDayComparison(comparisonWindow(days, day.date), data, target, day.date)}
     <h3 class="schedule-selected-title">Konkrete vagter · ${shortDate.format(parseDate(day.date))}</h3>
-    <div class="schedule-timeline" role="img" aria-label="Tidslinje med eksisterende Planday-vagter og optimal vagtplan for ${fullDate.format(parseDate(day.date))}">
+    <div class="schedule-timeline" style="--schedule-hours:${duration}" role="img" aria-label="Tidslinje med eksisterende Planday-vagter og optimal vagtplan for ${fullDate.format(parseDate(day.date))}">
       <div class="schedule-axis"><span class="schedule-axis-spacer" aria-hidden="true"></span><div class="schedule-axis-track">${ticks}</div></div>
       ${timelineRows("Planday", difference.planned.shifts, "planned", data)}
       ${timelineRows("Optimal", optimalRows, "optimal", data)}
     </div>
-    <div class="schedule-coverage"><h3>Forecastet timesalg og dækning</h3>${difference.optimal.required.map((required, index) => `<span><b>${clock(data.opening_hour + index)}</b><i style="height:${Math.min(100, required / Math.max(...difference.optimal.required) * 100)}%"></i><small>${required} på arbejde</small></span>`).join("")}</div>`;
+    <div class="schedule-coverage" style="--schedule-hours:${duration}"><h3>Forecastet timesalg og dækning</h3>${difference.optimal.required.map((required, index) => `<span><b>${clock(data.opening_hour + index)}</b><i style="height:${Math.min(100, required / Math.max(...difference.optimal.required) * 100)}%"></i><small>${required} på arbejde</small></span>`).join("")}</div>`;
 }
 
 export function createSchedule(data) {

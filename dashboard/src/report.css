@@ -352,12 +352,12 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
 .schedule-lane { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.5rem; padding: 0.65rem 0; border-top: solid 1px var(--theme-foreground-faintest); }
 .schedule-lane > strong { font-size: 0.8rem; }
 .schedule-lane-rows { display: grid; gap: 0.2rem; min-width: 0; }
-.schedule-time-row { position: relative; display: block; height: 2rem; background: repeating-linear-gradient(to right, transparent 0, transparent calc(7.142% - 1px), var(--theme-foreground-faintest) calc(7.142% - 1px), var(--theme-foreground-faintest) 7.142%); }
+.schedule-time-row { position: relative; display: block; height: 2rem; background: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / var(--schedule-hours, 14) - 1px), var(--theme-foreground-faintest) calc(100% / var(--schedule-hours, 14) - 1px), var(--theme-foreground-faintest) calc(100% / var(--schedule-hours, 14))); }
 .schedule-time-bar { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; min-width: 2.5rem; padding: 0 0.4rem; overflow: hidden; border-radius: 0.25rem; font-size: 0.68rem; white-space: nowrap; }
 .schedule-time-bar.planned { background: light-dark(oklch(0.86 0.08 245), oklch(0.42 0.08 245)); }
 .schedule-time-bar.optimal { background: light-dark(oklch(0.86 0.10 145), oklch(0.42 0.09 145)); }
 .schedule-time-bar small { overflow: hidden; text-overflow: ellipsis; }
-.schedule-coverage { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 0.35rem; height: 10rem; margin-top: 1.5rem; align-items: end; }
+.schedule-coverage { display: grid; grid-template-columns: repeat(var(--schedule-hours, 14), minmax(0, 1fr)); gap: 0.35rem; height: 10rem; margin-top: 1.5rem; align-items: end; }
 .schedule-coverage h3 { grid-column: 1 / -1; margin: 0; align-self: start; }
 .schedule-coverage > span { display: grid; grid-template-rows: auto 5rem auto; gap: 0.25rem; height: 7.5rem; text-align: center; color: var(--theme-foreground-muted); font-size: 0.65rem; }
 .schedule-coverage i { align-self: end; width: 100%; background: var(--theme-foreground-focus); border-radius: 0.2rem 0.2rem 0 0; }
