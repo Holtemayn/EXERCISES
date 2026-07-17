@@ -347,7 +347,8 @@ export function createReport(raw, initialMode, options = {}) {
         ["months", "Måned"],
         ["weeks", "Uge"],
         ["weekdays", "Ugedag"],
-        ["daily", "Dag"]
+        ["daily", "Dag"],
+        ["events", "Events / ferier"]
       ];
       reportViewChoices.replaceChildren(...views.map(([value, label]) => {
         const button = document.createElement("button");
@@ -424,6 +425,7 @@ export function createReport(raw, initialMode, options = {}) {
     }
     const eventTypeChoices = byId("event-type-choices");
     if (eventTypeChoices) {
+      eventTypeChoices.hidden = mode !== "events";
       const labels = {
         public_holiday: "Helligdage", day_off: "Fridage", observance: "Mærkedage",
         school_holiday: "Skoleferier", football_screening: "Fodbold",

@@ -6,10 +6,9 @@ toc: false
 
 <nav class="report-nav" aria-label="Rapporter">
   <a class="active" href="/">Salgsrapport</a>
-  <a href="/events">Events / ferier</a>
   <a href="/forecast">Forecast</a>
-  <a href="/schedule">Vagtplan</a>
   <a href="/staffing">Bemanding</a>
+  <a href="/schedule">Vagtplan</a>
 </nav>
 
 <div class="dashboard-heading">
@@ -22,6 +21,7 @@ toc: false
 <div class="period-selector" aria-label="Vælg periode">
   <label class="year-control"><span class="sr-only">År</span><select id="year-select" aria-label="År"></select></label>
   <div id="month-choices" class="choice-row"></div>
+  <div id="event-type-choices" class="choice-row"></div>
 </div>
 
 <section aria-labelledby="primary-title">
@@ -60,9 +60,10 @@ toc: false
 
 ```js
 import {createReport} from "./components/report.js";
-const [data, weather] = await Promise.all([
+const [data, eventData, weather] = await Promise.all([
   FileAttachment("./data/crossfilter.json").json(),
+  FileAttachment("./data/events.json").json(),
   FileAttachment("./data/weather.json").json()
 ]);
-createReport(data, "months", {weather});
+createReport(data, "months", {events: eventData.events, weather});
 ```

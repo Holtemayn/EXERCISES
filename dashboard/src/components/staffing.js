@@ -43,6 +43,13 @@ function svgElement(name, attributes = {}) {
   return node;
 }
 
+function addForecastHatch(svg, id, stroke) {
+  const defs = svgElement("defs");
+  const pattern = svgElement("pattern", {id, width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(35)"});
+  pattern.append(svgElement("line", {x1: 0, y1: 0, x2: 0, y2: 7, stroke, "stroke-width": 2, opacity: 0.72}));
+  defs.append(pattern); svg.append(defs);
+}
+
 function activate(node, callback) {
   node.addEventListener("click", callback);
   node.addEventListener("keydown", event => {
@@ -126,6 +133,8 @@ export function createStaffingReport(data) {
     const desiredHours = sum(desiredRows, "desiredHours");
     return {
       hours, revenue, cost,
+      usesForecast: forecastRows.length > 0,
+      revenueSource: forecastRows.length ? actualRows.length ? "blandet faktisk omsætning og forecast" : "forecast" : actualRows.length ? "faktisk omsætning" : "ingen omsætning",
       desiredHours: desiredRows.length ? desiredHours : null,
       staffingHoursGap: desiredRows.length ? hours - desiredHours : null,
       perHour: hasRevenue && hours ? revenue / hours : null,
@@ -272,9 +281,11 @@ export function createStaffingReport(data) {
     const grid = color("--theme-foreground-faintest");
     const primary = color("--theme-foreground-focus");
     const selected = color("--cc-selected");
+    const forecastBrown = color("--cc-forecast-brown");
     const chartPeriod = viewMode === "month" ? monthLong.format(parseDate(`${month}-01`))
       : viewMode === "weeks" ? `uger i ${year} år til dato` : `${weekdayNames[weekday - 1]}e i ${year}`;
     const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `Omsætning pr. medarbejdertime for ${chartPeriod}`});
+    addForecastHatch(svg, "staffing-daily-forecast-hatch", foreground);
     for (let tick = 0; tick <= 4; tick += 1) {
       const value = max * tick / 4, y = margin.top + innerHeight - innerHeight * tick / 4;
       svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: y, y2: y, stroke: grid, "stroke-width": 1}));
@@ -289,8 +300,10 @@ export function createStaffingReport(data) {
       const isSelected = viewMode === "weeks" ? row.week === selectedWeek : row.date === selectedDate;
       const perHourLabel = row.perHour === null ? "afventer omsætning eller forecast" : `${currency.format(row.perHour)} pr. medarbejdertime`;
       const itemLabel = viewMode === "weeks" ? `ISO-uge ${row.week}` : fullDate.format(parseDate(row.date));
-      const group = svgElement("g", {role: "button", tabindex: "0", "aria-pressed": String(isSelected), "aria-label": `${itemLabel}: ${perHourLabel}`});
-      group.append(svgElement("rect", {x, y: margin.top + innerHeight - barHeight, width: barWidth, height: Math.max(1, barHeight), rx: 3, fill: isSelected ? selected : primary, stroke: isSelected ? foreground : "none", "stroke-width": isSelected ? 2.5 : 0, class: "selectable-bar"}));
+      const group = svgElement("g", {role: "button", tabindex: "0", "aria-pressed": String(isSelected), "aria-label": `${itemLabel}: ${perHourLabel}, baseret på ${row.revenueSource}`});
+      const barAttributes = {x, y: margin.top + innerHeight - barHeight, width: barWidth, height: Math.max(1, barHeight), rx: 3};
+      group.append(svgElement("rect", {...barAttributes, fill: row.usesForecast ? forecastBrown : isSelected ? selected : primary, stroke: isSelected ? foreground : "none", "stroke-width": isSelected ? 2.5 : 0, class: "selectable-bar"}));
+      if (row.usesForecast) group.append(svgElement("rect", {...barAttributes, fill: "url(#staffing-daily-forecast-hatch)", class: "forecast-hatch", "pointer-events": "none"}));
       activate(group, () => {
         if (viewMode === "weeks") { selectedWeek = isSelected ? null : row.week; selectedDate = null; }
         else selectedDate = isSelected ? null : row.date;
@@ -327,7 +340,9 @@ export function createStaffingReport(data) {
     const grid = color("--theme-foreground-faintest");
     const primary = color("--theme-foreground-focus");
     const selected = color("--cc-selected");
+    const forecastBrown = color("--cc-forecast-brown");
     const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `Omsætning pr. medarbejdertime fordelt på dagsrytmen for ${selectionPeriodLabel()}`});
+    addForecastHatch(svg, "staffing-rhythm-forecast-hatch", foreground);
     for (let tick = 0; tick <= 4; tick += 1) {
       const value = maximum * tick / 4;
       const y = margin.top + innerHeight - innerHeight * tick / 4;
@@ -344,8 +359,10 @@ export function createStaffingReport(data) {
       const barHeight = innerHeight * Math.max(0, value.perHour || 0) / maximum;
       const isSelected = selectedPart === value.key;
       const perHourLabel = value.perHour === null ? "afventer omsætning eller forecast" : `${currency.format(value.perHour)} pr. medarbejdertime`;
-      const group = svgElement("g", {role: "button", tabindex: "0", "aria-pressed": String(isSelected), "aria-label": `${value.label}, ${value.range}: ${perHourLabel}`});
-      group.append(svgElement("rect", {x, y: margin.top + innerHeight - barHeight, width: barWidth, height: Math.max(1, barHeight), rx: 3, fill: isSelected ? selected : primary, stroke: isSelected ? foreground : "none", "stroke-width": isSelected ? 2.5 : 0, class: "selectable-bar"}));
+      const group = svgElement("g", {role: "button", tabindex: "0", "aria-pressed": String(isSelected), "aria-label": `${value.label}, ${value.range}: ${perHourLabel}, baseret på ${value.revenueSource}`});
+      const barAttributes = {x, y: margin.top + innerHeight - barHeight, width: barWidth, height: Math.max(1, barHeight), rx: 3};
+      group.append(svgElement("rect", {...barAttributes, fill: value.usesForecast ? forecastBrown : isSelected ? selected : primary, stroke: isSelected ? foreground : "none", "stroke-width": isSelected ? 2.5 : 0, class: "selectable-bar"}));
+      if (value.usesForecast) group.append(svgElement("rect", {...barAttributes, fill: "url(#staffing-rhythm-forecast-hatch)", class: "forecast-hatch", "pointer-events": "none"}));
       activate(group, () => { selectedPart = isSelected ? null : value.key; render(); });
       svg.append(group);
       const label = svgElement("text", {x: x + barWidth / 2, y: height - 25, "text-anchor": "middle", fill: muted, class: "axis-label"});
@@ -421,7 +438,7 @@ export function createStaffingReport(data) {
     return {
       foreground: color("--theme-foreground"), muted: color("--theme-foreground-muted"),
       grid: color("--theme-foreground-faintest"), planned: color("--theme-foreground-focus"),
-      needed: color("--cc-selected")
+      needed: color("--cc-selected"), forecast: color("--cc-forecast-brown")
     };
   }
 
@@ -532,6 +549,7 @@ export function createStaffingReport(data) {
     const step = innerWidth / values.length, barWidth = Math.max(2, Math.min(18, step * 0.34));
     const colors = chartColors();
     const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Planlagte og nødvendige medarbejdertimer"});
+    addForecastHatch(svg, "staffing-hours-forecast-hatch", colors.foreground);
     for (let tick = 0; tick <= 4; tick += 1) {
       const value = maximum * tick / 4, py = margin.top + innerHeight - value / maximum * innerHeight;
       svg.append(svgElement("line", {x1: margin.left, x2: width - margin.right, y1: py, y2: py, stroke: colors.grid}));
@@ -539,10 +557,12 @@ export function createStaffingReport(data) {
     }
     values.forEach((value, index) => {
       const center = margin.left + (index + 0.5) * step;
-      [[value.hours, colors.planned, -barWidth], [value.needed, colors.needed, 0]].forEach(([number, color, offset]) => {
+      [{number: value.hours, color: colors.planned, offset: -barWidth, forecast: false}, {number: value.needed, color: value.usesForecast ? colors.forecast : colors.needed, offset: 0, forecast: value.usesForecast}].forEach(({number, color, offset, forecast}) => {
         const barHeight = number / maximum * innerHeight;
-        const rect = svgElement("rect", {x: center + offset, y: margin.top + innerHeight - barHeight, width: barWidth, height: barHeight, fill: color, rx: 2});
+        const attributes = {x: center + offset, y: margin.top + innerHeight - barHeight, width: barWidth, height: barHeight, rx: 2};
+        const rect = svgElement("rect", {...attributes, fill: color});
         const title = svgElement("title"); title.textContent = `${viewMode === "weeks" ? `Uge ${value.week}` : value.date}: ${decimal.format(number)} timer`; rect.append(title); svg.append(rect);
+        if (forecast) svg.append(svgElement("rect", {...attributes, fill: "url(#staffing-hours-forecast-hatch)", "pointer-events": "none"}));
       });
       const labelEvery = width < 520 ? Math.ceil(values.length / 6) : Math.ceil(values.length / 12);
       if (index % labelEvery === 0 || index === values.length - 1) {

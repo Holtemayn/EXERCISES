@@ -6,10 +6,9 @@ toc: false
 
 <nav class="report-nav" aria-label="Rapporter">
   <a href="/">Salgsrapport</a>
-  <a href="/events">Events / ferier</a>
   <a class="active" href="/forecast">Forecast</a>
-  <a href="/schedule">Vagtplan</a>
   <a href="/staffing">Bemanding</a>
+  <a href="/schedule">Vagtplan</a>
 </nav>
 
 <div class="dashboard-heading">
@@ -41,7 +40,7 @@ toc: false
   <div class="section-heading forecast-section-heading">
     <div>
       <h3 id="forecast-history-title">Så præcist ramte forecastet</h3>
-      <p>Seneste afsluttede salgsdage sammenlignet med XGBoost-prognosen lavet 1, 3 og 10 dage før.</p>
+      <p>Vælg en selvstændig periode og en dag for at sammenligne XGBoost-prognosen med faktisk salg og det vejr, der endte med at komme.</p>
     </div>
     <div class="forecast-history-legend" aria-label="Historiske serier">
       <span><i class="horizon-1"></i>1 dag</span>
@@ -50,8 +49,10 @@ toc: false
       <span><i class="actual"></i>Faktisk</span>
     </div>
   </div>
+  <div id="forecast-history-controls" class="forecast-history-controls" aria-label="Vælg evalueringsperiode"></div>
   <div id="forecast-history-summary" class="forecast-history-summary" aria-live="polite"></div>
   <div id="forecast-history-chart" class="forecast-history-chart"></div>
+  <div id="forecast-history-detail" class="forecast-history-detail" aria-live="polite"></div>
 </section>
 
 <section class="forecast-note" aria-labelledby="forecast-method-title">

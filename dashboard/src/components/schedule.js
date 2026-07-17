@@ -8,6 +8,8 @@ const parseDate = value => new Date(`${value}T12:00:00`);
 const weekdayIndex = value => (parseDate(value).getDay() + 6) % 7;
 const minutes = value => { const [hour, minute] = value.split(":").map(Number); return hour * 60 + minute; };
 const clock = hour => `${String(hour).padStart(2, "0")}:00`;
+const signedHours = value => `${value > 0 ? "+" : ""}${decimal.format(value)} t`;
+const signedCurrency = value => `${value > 0 ? "+" : ""}${currency.format(value)}`;
 
 function requirements(day, data, target) {
   const profile = data.hour_profiles[String(weekdayIndex(day.date))];
@@ -109,8 +111,10 @@ function calendar(days, data, target, selected, compact = false) {
     cells.push(`<button type="button" class="schedule-day${day.date === selected ? " active" : ""}" data-date="${day.date}" aria-pressed="${day.date === selected}">
       <span class="schedule-day-date"><strong>${shortDate.format(parseDate(day.date))}</strong><small>${day.source === "forecast" ? "Forecast" : "Naivt forecast"}</small></span>
       ${compact ? "" : `<span class="schedule-weather">${weather(day)}</span>`}
-      <span class="schedule-day-hours"><span>Optimal <b>${decimal.format(difference.optimal.totalHours)} t</b></span>${compact ? "" : `<span>Planday <b>${decimal.format(difference.planned.hours)} t</b></span>`}</span>
-      ${compact ? "" : `<span class="schedule-saving ${difference.money >= 0 ? "positive" : "negative"}">${difference.money >= 0 ? `${currency.format(saving)} kan frigøres` : `${decimal.format(Math.abs(difference.hours))} t mangler`}</span>`}
+      <span class="schedule-day-hours"><span>Optimal <b>${decimal.format(difference.optimal.totalHours)} t</b></span><span>Planday <b>${decimal.format(difference.planned.hours)} t</b></span></span>
+      ${compact
+        ? `<span class="schedule-saving ${difference.money >= 0 ? "positive" : "negative"}">Difference ${signedHours(difference.hours)} · ${signedCurrency(difference.money)}</span>`
+        : `<span class="schedule-saving ${difference.money >= 0 ? "positive" : "negative"}">${difference.money >= 0 ? `${currency.format(saving)} kan frigøres` : `${decimal.format(Math.abs(difference.hours))} t mangler`}</span>`}
     </button>`);
   }
   return `<div class="schedule-calendar${compact ? " compact" : ""}">${weekdays.map(day => `<span class="schedule-weekday">${day}</span>`).join("")}${cells.join("")}</div>`;
@@ -180,16 +184,27 @@ function detail(day, days, data, target) {
 export function createSchedule(data) {
   let horizon = "14";
   let selected = data.days[0].date;
-  let target = data.target;
+  let target = 800;
   const horizonButtons = document.querySelectorAll("[data-schedule-horizon]");
   const targetInput = document.getElementById("schedule-target");
   const targetValue = document.getElementById("schedule-target-value");
+  const naiveEvaluation = data.naive_forecast_evaluation;
+  const naiveMae = document.getElementById("schedule-naive-mae");
+  const naiveMaeContext = document.getElementById("schedule-naive-mae-context");
+  if (naiveEvaluation?.mae != null) {
+    naiveMae.textContent = currency.format(naiveEvaluation.mae);
+    const bias = naiveEvaluation.bias == null ? "" : ` · skævhed ${signedCurrency(naiveEvaluation.bias)} pr. dag`;
+    naiveMaeContext.textContent = `${naiveEvaluation.observations} afsluttede salgsdage · ${shortDate.format(parseDate(naiveEvaluation.from_date))}–${shortDate.format(parseDate(naiveEvaluation.through_date))}${bias}`;
+  } else {
+    naiveMae.textContent = "Afventer data";
+    naiveMaeContext.textContent = "Ingen sammenlignelige salgsdage i 2026 endnu";
+  }
   function render() {
     const days = horizon === "14" ? data.days.slice(0, 14) : data.days;
     if (!days.some(day => day.date === selected)) selected = days[0].date;
     document.getElementById("schedule-calendar").innerHTML = horizon === "14"
       ? calendar(days, data, target, selected)
-      : `<div class="schedule-long-weeks">${Array.from({length: 6}, (_, index) => `<section><h3>Uge ${weekNumber(days[index * 7].date)}</h3>${calendar(days.slice(index * 7, index * 7 + 7), data, target, selected, true)}</section>`).join("")}</div>`;
+      : `<div class="schedule-long-weeks">${Array.from({length: 12}, (_, index) => `<section><h3>Uge ${weekNumber(days[index * 7].date)}</h3>${calendar(days.slice(index * 7, index * 7 + 7), data, target, selected, true)}</section>`).join("")}</div>`;
     document.getElementById("schedule-detail").innerHTML = detail(data.days.find(day => day.date === selected), days, data, target);
     document.getElementById("schedule-calendar").querySelectorAll("[data-date]").forEach(button => button.onclick = () => { selected = button.dataset.date; render(); });
     document.getElementById("schedule-detail").querySelectorAll("[data-schedule-compare-date]").forEach(button => button.onclick = () => { selected = button.dataset.scheduleCompareDate; render(); });

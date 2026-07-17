@@ -9,7 +9,7 @@ EVALUATION_HORIZONS = (1, 3, 10)
 
 
 def load_forecast_evaluation(
-    connection: Any, *, limit: int = 14
+    connection: Any, *, limit: int = 180
 ) -> dict[str, Any]:
     """Join stored XGBoost forecasts to later observed cleaned sales.
 
@@ -80,7 +80,114 @@ def load_forecast_evaluation(
         "forecast_1": None if row[2] is None else float(row[2]),
         "forecast_3": None if row[3] is None else float(row[3]),
         "forecast_10": None if row[4] is None else float(row[4]),
+        "actual_weather": None,
+        "forecasts": {},
+        "events": [],
     } for row in rows]
+
+    if days:
+        dates = [day["date"] for day in days]
+        placeholders = ",".join("?" for _ in dates)
+        by_date = {day["date"]: day for day in days}
+
+        event_rows = connection.execute(f"""
+            SELECT sale_date, event_names, event_types
+            FROM training_day_quality
+            WHERE sale_date IN ({placeholders})
+        """, dates).fetchall()
+        for value, names, types in event_rows:
+            if names:
+                by_date[value.isoformat()]["events"] = [
+                    {"names": names, "types": types or ""}
+                ]
+
+        observed_rows = connection.execute(f"""
+            SELECT weather_date,
+                   AVG(temperature_2m), MAX(temperature_2m),
+                   SUM(precipitation), SUM(sunshine_duration) / 3600.0,
+                   AVG(wind_speed_10m)
+            FROM weather_observed_hourly
+            WHERE weather_date IN ({placeholders})
+              AND weather_hour >= 8 AND weather_hour < 22
+            GROUP BY weather_date
+        """, dates).fetchall()
+        for row in observed_rows:
+            by_date[row[0].isoformat()]["actual_weather"] = {
+                "temperature_mean": None if row[1] is None else float(row[1]),
+                "temperature_max": None if row[2] is None else float(row[2]),
+                "precipitation_sum": None if row[3] is None else float(row[3]),
+                "sunshine_hours": None if row[4] is None else float(row[4]),
+                "wind_speed_mean": None if row[5] is None else float(row[5]),
+            }
+
+        detail_rows = connection.execute(f"""
+            SELECT target_date, predicted_net_sales, horizon, created_at,
+                   explanation
+            FROM (
+                SELECT target_date, predicted_net_sales,
+                       COALESCE(
+                           {stored_horizon},
+                           DATE_DIFF(
+                               'day',
+                               CAST(created_at AT TIME ZONE 'Europe/Copenhagen' AS DATE),
+                               target_date
+                           ) + 1
+                       ) AS horizon,
+                       created_at, explanation,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY target_date, COALESCE(
+                               {stored_horizon},
+                               DATE_DIFF(
+                                   'day',
+                                   CAST(created_at AT TIME ZONE 'Europe/Copenhagen' AS DATE),
+                                   target_date
+                               ) + 1
+                           )
+                           ORDER BY created_at DESC
+                       ) AS recency
+                FROM demand_forecast_daily
+                WHERE model_version LIKE '%:xgb'
+                  AND target_date IN ({placeholders})
+            )
+            WHERE recency = 1 AND horizon IN (1, 3, 10)
+            ORDER BY target_date, horizon
+        """, dates).fetchall()
+
+        weather_rows = connection.execute(f"""
+            SELECT weather_date, forecast_run_at,
+                   AVG(temperature_2m), MAX(temperature_2m),
+                   SUM(precipitation), SUM(sunshine_duration) / 3600.0,
+                   AVG(wind_speed_10m)
+            FROM weather_forecast_hourly
+            WHERE weather_date IN ({placeholders})
+              AND weather_hour >= 8 AND weather_hour < 22
+            GROUP BY weather_date, forecast_run_at
+            ORDER BY weather_date, forecast_run_at
+        """, dates).fetchall()
+        weather_by_date: dict[str, list[tuple[Any, dict[str, float | None]]]] = {}
+        for row in weather_rows:
+            weather_by_date.setdefault(row[0].isoformat(), []).append((row[1], {
+                "temperature_mean": None if row[2] is None else float(row[2]),
+                "temperature_max": None if row[3] is None else float(row[3]),
+                "precipitation_sum": None if row[4] is None else float(row[4]),
+                "sunshine_hours": None if row[5] is None else float(row[5]),
+                "wind_speed_mean": None if row[6] is None else float(row[6]),
+            }))
+
+        for value, predicted, horizon, created_at, explanation in detail_rows:
+            key = value.isoformat()
+            candidates = [
+                item for item in weather_by_date.get(key, [])
+                if item[0] <= created_at
+            ]
+            weather_run, weather = candidates[-1] if candidates else (None, None)
+            by_date[key]["forecasts"][str(horizon)] = {
+                "value": float(predicted),
+                "created_at": created_at.isoformat(),
+                "weather_run_at": weather_run.isoformat() if weather_run else None,
+                "weather": weather,
+                "explanation": explanation,
+            }
 
     metrics = {}
     for horizon in EVALUATION_HORIZONS:

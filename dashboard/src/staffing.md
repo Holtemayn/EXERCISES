@@ -6,10 +6,9 @@ toc: false
 
 <nav class="report-nav" aria-label="Rapporter">
   <a href="/">Salgsrapport</a>
-  <a href="/events">Events / ferier</a>
   <a href="/forecast">Forecast</a>
-  <a href="/schedule">Vagtplan</a>
   <a class="active" href="/staffing">Bemanding</a>
+  <a href="/schedule">Vagtplan</a>
 </nav>
 
 <div class="dashboard-heading">
@@ -31,6 +30,7 @@ toc: false
   <div class="section-heading">
     <div><h3 id="staffing-chart-title">Omsætning pr. medarbejdertime</h3><p>Historik bruger faktisk omsætning; fremtidige dage bruger forecast, når det findes. Dagsrytmen viser omsætning pr. medarbejdertime i hvert tidsrum. Målet er 800 kr. pr. time.</p></div>
   </div>
+  <div class="staffing-source-legend"><span><i class="actual"></i>Faktisk omsætning</span><span><i class="forecast"></i>Forecast (skraveret)</span></div>
   <div id="staffing-daily-chart" class="chart"></div>
 </section>
 
@@ -67,7 +67,7 @@ toc: false
   <div class="section-heading">
     <div><h3 id="staffing-hours-title">3. Planlagte mod nødvendige timer</h3><p>Sammenligner vagtplanen med minimumsbemanding og omsætningsbehov ved 800 kr. pr. medarbejdertime.</p></div>
   </div>
-  <div class="staffing-chart-legend"><span><i class="planned"></i>Planlagte timer</span><span><i class="needed"></i>Nødvendige timer</span></div>
+  <div class="staffing-chart-legend"><span><i class="planned"></i>Planlagte timer</span><span><i class="needed"></i>Nødvendige timer</span><span><i class="forecast"></i>Forecastgrundlag</span></div>
   <div id="staffing-hours-chart" class="chart"></div>
 </section>
 

@@ -76,6 +76,25 @@ def test_training_views_join_calendar_and_row_level_weather(tmp_path) -> None:
     assert daily == (14, 1, 7, True)
 
 
+def test_sync_calendar_expands_copenhagen_2022_school_holidays(tmp_path) -> None:
+    with Warehouse(tmp_path / "school-holidays.duckdb") as warehouse:
+        sync_calendar(FakeCalendar(), warehouse, 2022, 2022)
+        periods = warehouse.connection.execute("""
+            SELECT MIN(event_date), MAX(event_date), COUNT(DISTINCT event_date)
+            FROM calendar_events
+            WHERE is_school_holiday
+        """).fetchone()
+        summer = warehouse.connection.execute("""
+            SELECT COUNT(*)
+            FROM calendar_daily
+            WHERE event_date BETWEEN DATE '2022-06-27' AND DATE '2022-08-05'
+              AND is_school_holiday
+        """).fetchone()[0]
+
+    assert periods == (date(2022, 2, 14), date(2022, 12, 31), 70)
+    assert summer == 40
+
+
 def test_training_cleaning_pairs_reversals_and_excludes_noise(tmp_path) -> None:
     base = datetime(2026, 7, 2, 8, tzinfo=timezone.utc)  # 10:00 Copenhagen
     sales = [

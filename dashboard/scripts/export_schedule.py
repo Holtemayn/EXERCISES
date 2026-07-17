@@ -23,10 +23,21 @@ def number(value):
     return None if value is None else round(float(value), 2)
 
 
+def percentile(values, quantile):
+    ordered = sorted(values)
+    if not ordered:
+        return 0
+    position = (len(ordered) - 1) * quantile
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    weight = position - lower
+    return ordered[lower] * (1 - weight) + ordered[upper] * weight
+
+
 forecast = json.loads(FORECAST_PATH.read_text(encoding="utf-8"))
 forecast_days = forecast.get("days", [])[:14]
 start_date = date.fromisoformat(forecast_days[0]["date"])
-end_date = start_date + timedelta(days=41)
+end_date = start_date + timedelta(days=83)
 
 with duckdb.connect(str(DB_PATH), read_only=True) as connection:
     target_row = connection.execute("""
@@ -126,6 +137,16 @@ for weekday in range(7):
     weekday_growth[weekday] = median(growth_rates) if growth_rates else 0.0
 
 
+def seasonal_growth_cap(target_date):
+    if target_date.month in (3, 4, 5):
+        return 0.18
+    if target_date.month in (6, 7, 8):
+        return 0.10
+    if target_date.month in (9, 10, 11):
+        return 0.125
+    return 0.15
+
+
 def comparable_weekdays(target_date):
     observations = []
     for year in complete_years:
@@ -140,22 +161,47 @@ def comparable_weekdays(target_date):
 
 
 def historical_prediction(target_date):
-    growth = weekday_growth[target_date.weekday()]
+    growth_cap = seasonal_growth_cap(target_date)
+    growth = min(weekday_growth[target_date.weekday()], growth_cap)
     observations = comparable_weekdays(target_date)
     projected = [
         revenue * (1 + growth) ** (target_date.year - value.year)
         for value, revenue in observations
     ]
     return {
-        "revenue": sum(projected) / len(projected) if projected else 0,
+        "revenue": percentile(projected, 0.40),
+        "percentile": 0.40,
         "growth_rate": growth,
+        "growth_cap": growth_cap,
         "reference_count": len(observations),
         "reference_years": sorted({value.year for value, _ in observations}),
     }
 
 
+naive_2026_rows = []
+for value, actual in daily_revenue.items():
+    if value.year != 2026 or value < date(2026, 3, 1):
+        continue
+    prediction = historical_prediction(value)
+    if prediction["reference_count"]:
+        naive_2026_rows.append((value, actual, prediction["revenue"]))
+
+naive_2026_evaluation = {
+    "year": 2026,
+    "mae": number(sum(
+        abs(predicted - actual) for _, actual, predicted in naive_2026_rows
+    ) / len(naive_2026_rows)) if naive_2026_rows else None,
+    "bias": number(sum(
+        predicted - actual for _, actual, predicted in naive_2026_rows
+    ) / len(naive_2026_rows)) if naive_2026_rows else None,
+    "observations": len(naive_2026_rows),
+    "from_date": naive_2026_rows[0][0].isoformat() if naive_2026_rows else None,
+    "through_date": naive_2026_rows[-1][0].isoformat() if naive_2026_rows else None,
+}
+
+
 long_days = []
-for offset in range(42):
+for offset in range(84):
     value = start_date + timedelta(days=offset)
     key = value.isoformat()
     source = forecast_by_date.get(key)
@@ -165,6 +211,8 @@ for offset in range(42):
         "revenue": round(float(source["xgb"]), 2) if source else round(historical["revenue"], 2),
         "source": "forecast" if source else "historical_weekday",
         "growth_rate": None if source else round(historical["growth_rate"], 6),
+        "growth_cap": None if source else round(historical["growth_cap"], 6),
+        "forecast_percentile": None if source else historical["percentile"],
         "reference_count": None if source else historical["reference_count"],
         "reference_years": [] if source else historical["reference_years"],
         "temperature_max": number(source.get("temperature_max")) if source else None,
@@ -186,6 +234,7 @@ payload = {
     "opening_hour": 8,
     "closing_hour": 22,
     "hour_profiles": profiles,
+    "naive_forecast_evaluation": naive_2026_evaluation,
     "days": long_days,
     "planday_shifts": [{
         "id": int(row[0]),

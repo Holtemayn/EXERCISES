@@ -4,6 +4,7 @@
 :root {
   color-scheme: light dark;
   --cc-selected: light-dark(oklch(0.86 0.17 93), oklch(0.82 0.16 93));
+  --cc-forecast-brown: light-dark(oklch(0.60 0.11 55), oklch(0.70 0.10 55));
   --cc-weather-sun: light-dark(oklch(0.76 0.16 82), oklch(0.82 0.15 82));
   --cc-weather-rain: light-dark(oklch(0.60 0.18 248), oklch(0.72 0.14 248));
 }
@@ -118,6 +119,10 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .staffing-chart-legend i { width: 1.5rem; height: 0.28rem; border-radius: 1rem; }
 .staffing-chart-legend i.planned { background: var(--theme-foreground-focus); }
 .staffing-chart-legend i.needed { background: var(--cc-selected); }
+.staffing-source-legend { display: flex; gap: 1.2rem; flex-wrap: wrap; margin: 0.3rem 0 0.75rem; color: var(--theme-foreground-muted); font-size: 0.8rem; }
+.staffing-source-legend span { display: flex; align-items: center; gap: 0.4rem; }
+.staffing-source-legend i { width: 1.5rem; height: 0.65rem; border-radius: 0.12rem; background: var(--theme-foreground-focus); }
+.staffing-source-legend i.forecast, .staffing-chart-legend i.forecast { background: repeating-linear-gradient(55deg, color-mix(in srgb, var(--theme-foreground) 68%, transparent) 0 2px, transparent 2px 6px), var(--cc-forecast-brown); border: solid 1px var(--theme-foreground-muted); }
 .staffing-heatmap-grid {
   display: grid; grid-template-columns: 3.5rem repeat(26, minmax(2.45rem, 1fr)); gap: 2px;
   min-width: 1080px; align-items: stretch; font-variant-numeric: tabular-nums;
@@ -190,6 +195,7 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .forecast-explanation small { display: block; line-height: 1.4; }
 .forecast-event-warning { margin-top: 1rem; padding: 0.75rem; background: color-mix(in srgb, var(--cc-selected) 38%, transparent); border-radius: 0.35rem; font-size: 0.82rem; }
 .forecast-history-section { width: 100%; margin: 0 0 3rem; padding-top: 1.5rem; border-top: solid 1px var(--theme-foreground-faintest); }
+.forecast-history-controls { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 1rem; }
 .forecast-history-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 1.5rem; }
 .forecast-history-summary .horizon-1 { border-top-color: light-dark(oklch(0.48 0.18 252), oklch(0.76 0.13 252)); }
 .forecast-history-summary .horizon-3 { border-top-color: light-dark(oklch(0.61 0.14 230), oklch(0.78 0.11 230)); }
@@ -207,6 +213,26 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .forecast-history-grid { stroke: var(--theme-foreground-faintest); stroke-width: 1; }
 .forecast-history-axis, .forecast-history-date, .forecast-history-value { fill: var(--theme-foreground-muted); font-size: 11px; }
 .forecast-history-value { fill: var(--theme-foreground); font-weight: 600; font-size: 10px; }
+.forecast-history-day { cursor: pointer; }
+.forecast-history-selection { fill: transparent; }
+.forecast-history-day:hover .forecast-history-selection, .forecast-history-day.active .forecast-history-selection { fill: var(--theme-foreground-faintest); }
+.forecast-history-day.active .forecast-history-selection { stroke: var(--theme-foreground); stroke-width: 2; }
+.forecast-history-detail { margin-top: 1.25rem; padding-top: 1.25rem; border-top: solid 1px var(--theme-foreground-faintest); }
+.forecast-history-detail-heading, .forecast-weather-comparison-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.forecast-history-detail-heading span, .forecast-weather-comparison-heading span { color: var(--theme-foreground-muted); font-size: 0.78rem; }
+.forecast-history-detail-heading h4, .forecast-weather-comparison-heading h4 { margin: 0; }
+.forecast-history-horizons { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.forecast-history-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.forecast-history-detail-grid > div { display: grid; gap: 0.2rem; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; }
+.forecast-history-detail-grid span, .forecast-history-detail-grid small { color: var(--theme-foreground-muted); font-size: 0.78rem; }
+.forecast-weather-comparison { margin-top: 1rem; }
+.forecast-weather-comparison table { width: 100%; margin-top: 0.6rem; border-collapse: collapse; font-size: 0.82rem; }
+.forecast-weather-comparison th, .forecast-weather-comparison td { padding: 0.55rem; text-align: right; border-bottom: solid 1px var(--theme-foreground-faintest); }
+.forecast-weather-comparison th:first-child { text-align: left; }
+.forecast-history-assessment { margin-top: 1rem; padding: 0.8rem; border-left: solid 4px var(--theme-foreground-faintest); background: var(--theme-background-alt); }
+.forecast-history-assessment p { margin: 0.25rem 0 0; color: var(--theme-foreground-muted); font-size: 0.82rem; }
+.forecast-history-assessment.large { border-left-color: light-dark(oklch(0.52 0.19 25), oklch(0.76 0.14 25)); }
+.forecast-history-assessment.medium { border-left-color: var(--cc-selected); }
 .forecast-note { max-width: 62rem; padding-top: 1.5rem; border-top: solid 1px var(--theme-foreground-faintest); }
 .forecast-note p { margin-top: 0.4rem; color: var(--theme-foreground-muted); font-size: 0.85rem; line-height: 1.55; }
 .forecast-staffing-section { margin: 0 0 2.75rem; padding-top: 1.5rem; border-top: solid 1px var(--theme-foreground-faintest); }
@@ -279,7 +305,11 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
 .schedule-saving.negative { color: light-dark(oklch(0.52 0.19 25), oklch(0.76 0.14 25)); }
 .schedule-long-weeks { display: grid; gap: 1.25rem; }
 .schedule-long-weeks h3 { margin: 0 0 0.4rem; }
-.schedule-calendar.compact .schedule-day { min-height: 92px; }
+.schedule-calendar.compact .schedule-day { min-height: 126px; }
+.schedule-calendar.compact .schedule-saving { font-size: 0.66rem; line-height: 1.35; }
+.schedule-naive-evaluation { display: grid; gap: 0.2rem; width: fit-content; min-width: min(100%, 18rem); margin: 0.8rem 0; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; }
+.schedule-naive-evaluation span, .schedule-naive-evaluation small { color: var(--theme-foreground-muted); font-size: 0.78rem; }
+.schedule-naive-evaluation strong { font-size: 1.35rem; }
 .schedule-detail { margin: 2rem 0 3rem; padding-top: 1.5rem; border-top: solid 1px var(--theme-foreground-faintest); }
 .schedule-detail-heading { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
 .schedule-detail-heading > div { display: grid; gap: 0.25rem; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; }
@@ -328,7 +358,7 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
   .details-grid { grid-template-columns: 1fr; }
   .weather-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .staffing-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .forecast-summary, .forecast-detail-grid, .forecast-history-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .forecast-summary, .forecast-detail-grid, .forecast-history-summary, .forecast-history-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .forecast-staffing-heading, .forecast-shift-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .schedule-intro { display: grid; }
   .schedule-calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -353,7 +383,7 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
   .staffing-exception { display: grid; }
   .staffing-exception > span:last-child { text-align: left; }
   .selected-summary { grid-template-columns: 1fr; }
-  .forecast-summary, .forecast-detail-grid, .forecast-calendar, .forecast-history-summary, .forecast-explanations { grid-template-columns: 1fr; }
+  .forecast-summary, .forecast-detail-grid, .forecast-calendar, .forecast-history-summary, .forecast-history-detail-grid, .forecast-explanations { grid-template-columns: 1fr; }
   .forecast-day { min-height: 155px; }
   .forecast-week-grid { grid-template-columns: 1fr; }
   .schedule-calendar, .schedule-detail-heading, .schedule-horizon { grid-template-columns: 1fr; }

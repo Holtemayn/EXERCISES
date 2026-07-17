@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from cafecaster.forecast_evaluation import load_forecast_evaluation
 from cafecaster.storage import Warehouse
@@ -32,17 +32,56 @@ def test_stored_forecasts_are_joined_to_actual_sales_by_horizon(tmp_path) -> Non
             ("ten", 7000, "model:xgb", created_at, 10),
             ("tft", 100, "model:tft", created_at, 1),
         ])
+        forecast_run_at = datetime(2026, 6, 29, 6, tzinfo=timezone.utc)
+        forecast_weather = [{
+            "weather_date": date(2026, 7, 1),
+            "weather_hour": hour,
+            "temperature_2m": 20.0,
+            "precipitation": 0.5,
+            "sunshine_duration": 1800.0,
+            "wind_speed_10m": 4.0,
+            "source": "test-forecast",
+        } for hour in range(8, 22)]
+        actual_weather = [{
+            "weather_date": date(2026, 7, 1),
+            "weather_hour": hour,
+            "temperature_2m": 24.0,
+            "precipitation": 0.0,
+            "sunshine_duration": 3600.0,
+            "wind_speed_10m": 3.0,
+            "source": "test-observed",
+        } for hour in range(8, 22)]
+        warehouse.insert_weather_forecast(forecast_run_at, forecast_weather)
+        warehouse.upsert_observed_weather(actual_weather)
 
         result = load_forecast_evaluation(warehouse.connection)
 
     assert result["stored_forecasts"] == 4
-    assert result["days"] == [{
-        "date": "2026-07-01",
-        "actual": 6000.0,
-        "forecast_1": 5500.0,
-        "forecast_3": 6500.0,
-        "forecast_10": 7000.0,
-    }]
+    day = result["days"][0]
+    assert day["date"] == "2026-07-01"
+    assert day["actual"] == 6000.0
+    assert day["forecast_1"] == 5500.0
+    assert day["forecast_3"] == 6500.0
+    assert day["forecast_10"] == 7000.0
+    assert day["actual_weather"] == {
+        "temperature_mean": 24.0,
+        "temperature_max": 24.0,
+        "precipitation_sum": 0.0,
+        "sunshine_hours": 14.0,
+        "wind_speed_mean": 3.0,
+    }
+    assert set(day["forecasts"]) == {"1", "3", "10"}
+    assert day["forecasts"]["1"]["value"] == 5500.0
+    assert day["forecasts"]["1"]["weather"] == {
+        "temperature_mean": 20.0,
+        "temperature_max": 20.0,
+        "precipitation_sum": 7.0,
+        "sunshine_hours": 7.0,
+        "wind_speed_mean": 4.0,
+    }
+    assert datetime.fromisoformat(
+        day["forecasts"]["1"]["weather_run_at"]
+    ) == forecast_run_at
     assert result["metrics"]["1"]["mae"] == 500.0
     assert result["metrics"]["3"]["mae"] == 500.0
     assert result["metrics"]["10"]["mae"] == 1000.0

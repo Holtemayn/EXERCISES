@@ -222,10 +222,6 @@ function renderTftExplanation(explanation) {
   </article>`;
 }
 
-function historyMetric(data, horizon) {
-  return data.history?.metrics?.[String(horizon)] || {};
-}
-
 function renderHistoryMetric(horizon, metric) {
   if (!metric.observations || metric.mae === null) {
     return `<article class="forecast-stat"><span>${horizon}-dages forecast</span><strong>Afventer</strong><small>Ingen afsluttede sammenligninger endnu</small></article>`;
@@ -233,61 +229,207 @@ function renderHistoryMetric(horizon, metric) {
   return `<article class="forecast-stat horizon-${horizon}"><span>${horizon}-dages forecast</span><strong>${currency.format(metric.mae)} MAE</strong><small>WAPE ${percent.format(metric.wape)} · ${metric.observations} dage</small></article>`;
 }
 
+function calculateHistoryMetric(days, horizon) {
+  const key = `forecast_${horizon}`;
+  const pairs = days.filter(day => day[key] != null).map(day => [day.actual, day[key]]);
+  if (!pairs.length) return {observations: 0, mae: null, wape: null, bias: null};
+  const absolute = pairs.map(([actual, forecast]) => Math.abs(forecast - actual));
+  const actualTotal = pairs.reduce((sum, [actual]) => sum + Math.abs(actual), 0);
+  const errorTotal = pairs.reduce((sum, [actual, forecast]) => sum + forecast - actual, 0);
+  return {
+    observations: pairs.length,
+    mae: mean(absolute),
+    wape: actualTotal ? absolute.reduce((sum, value) => sum + value, 0) / actualTotal : null,
+    bias: actualTotal ? errorTotal / actualTotal : null
+  };
+}
+
+function signedCurrency(value) {
+  return `${value > 0 ? "+" : ""}${currency.format(value)}`;
+}
+
+function weatherNumber(value, suffix, digits = 1) {
+  if (value == null) return "—";
+  return `${new Intl.NumberFormat(locale, {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(value)} ${suffix}`;
+}
+
+function weatherDifference(actual, forecast, suffix) {
+  if (actual == null || forecast == null) return "—";
+  const value = actual - forecast;
+  return `${value > 0 ? "+" : ""}${weatherNumber(value, suffix)}`;
+}
+
+function weatherAssessment(forecast, actual, salesError) {
+  if (!forecast || !actual) return {
+    level: "unknown",
+    title: "Vejrsammenligning afventer",
+    description: "Der mangler enten den gemte vejrprognose eller efterfølgende observeret vejr for denne dag."
+  };
+  const normalizedChanges = [
+    [actual.temperature_max, forecast.temperature_max, 4],
+    [actual.precipitation_sum, forecast.precipitation_sum, 5],
+    [actual.sunshine_hours, forecast.sunshine_hours, 3]
+  ].filter(([observed, predicted]) => observed != null && predicted != null)
+    .map(([observed, predicted, scale]) => Math.abs(observed - predicted) / scale);
+  if (!normalizedChanges.length) return {
+    level: "unknown",
+    title: "Vejrsammenligning afventer",
+    description: "Der er ikke nok sammenlignelige vejrmålinger til at vurdere, om vejret bidrog til afvigelsen."
+  };
+  const score = Math.max(...normalizedChanges);
+  if (score >= 1.5) return {
+    level: "large",
+    title: "Vejret ændrede sig markant",
+    description: `Vejret er en plausibel del af forklaringen på afvigelsen på ${signedCurrency(salesError)}, men beløbet kan ikke opdeles kausalt uden en ny modelkørsel med faktisk vejr.`
+  };
+  if (score >= 0.75) return {
+    level: "medium",
+    title: "Vejret ændrede sig mærkbart",
+    description: `Vejrforskellen kan have bidraget til afvigelsen på ${signedCurrency(salesError)}. Events, salgsmix, drift og almindelig modelusikkerhed kan også spille ind.`
+  };
+  return {
+    level: "small",
+    title: "Vejret lå tæt på prognosen",
+    description: `Afvigelsen på ${signedCurrency(salesError)} peger derfor mere mod efterspørgsel, events, salgsmix, drift eller almindelig modelusikkerhed end mod ændret vejr.`
+  };
+}
+
 function renderHistory(data) {
   const history = data.history || {days: [], metrics: {}, stored_forecasts: 0};
-  byId("forecast-history-summary").innerHTML = `
-    ${renderHistoryMetric(1, historyMetric(data, 1))}
-    ${renderHistoryMetric(3, historyMetric(data, 3))}
-    ${renderHistoryMetric(10, historyMetric(data, 10))}
-    <article class="forecast-stat"><span>Gemte prognoser</span><strong>${integer.format(history.stored_forecasts || 0)}</strong><small>Bevares med modelversion og forecasttidspunkt</small></article>`;
-
   const container = byId("forecast-history-chart");
-  const days = history.days || [];
-  if (!days.length) {
+  const allDays = history.days || [];
+  if (!allDays.length) {
+    byId("forecast-history-controls").replaceChildren();
+    byId("forecast-history-summary").replaceChildren();
+    byId("forecast-history-detail").replaceChildren();
     container.innerHTML = `<p class="staffing-empty">Historikken er slået til. Diagrammet vises, når et gemt forecast har fået en efterfølgende faktisk salgsdag.</p>`;
     return;
   }
-
+  let period = "30";
+  let selectedDate = allDays.at(-1).date;
+  let selectedHorizon = "1";
   const series = [
     {key: "forecast_1", label: "1-dags forecast", className: "horizon-1"},
     {key: "forecast_3", label: "3-dages forecast", className: "horizon-3"},
     {key: "forecast_10", label: "10-dages forecast", className: "horizon-10"},
     {key: "actual", label: "Faktisk", className: "actual"}
   ];
-  const values = days.flatMap(day => series.map(item => day[item.key]).filter(value => value !== null));
-  const maxValue = Math.max(...values, 1) * 1.12;
-  const width = Math.max(1040, days.length * 88);
-  const height = 430;
-  const margin = {top: 28, right: 18, bottom: 62, left: 68};
-  const plotWidth = width - margin.left - margin.right;
-  const plotHeight = height - margin.top - margin.bottom;
-  const groupWidth = plotWidth / days.length;
-  const barWidth = Math.min(16, Math.max(7, (groupWidth - 12) / 4));
-  const barsWidth = barWidth * 4 + 6;
-  const y = value => margin.top + plotHeight - value / maxValue * plotHeight;
-  const tickCount = 4;
-  const grid = Array.from({length: tickCount + 1}, (_, index) => {
-    const value = maxValue * index / tickCount;
-    const position = y(value);
-    return `<line x1="${margin.left}" x2="${width - margin.right}" y1="${position}" y2="${position}" class="forecast-history-grid"/><text x="${margin.left - 10}" y="${position + 4}" text-anchor="end" class="forecast-history-axis">${integer.format(value / 1000)}k</text>`;
-  }).join("");
-  const groups = days.map((day, dayIndex) => {
-    const groupStart = margin.left + dayIndex * groupWidth + (groupWidth - barsWidth) / 2;
-    const bars = series.map((item, seriesIndex) => {
-      const value = day[item.key];
-      if (value === null) return "";
-      const x = groupStart + seriesIndex * (barWidth + 2);
-      const top = y(value);
-      const barHeight = margin.top + plotHeight - top;
-      const actualLabel = item.key === "actual"
-        ? `<text x="${x + barWidth / 2}" y="${Math.max(12, top - 6)}" text-anchor="middle" class="forecast-history-value">${integer.format(value / 1000)}k</text>`
-        : "";
-      return `<rect x="${x}" y="${top}" width="${barWidth}" height="${barHeight}" rx="2" class="forecast-history-bar ${item.className}"><title>${fullDate.format(parseDate(day.date))} · ${item.label}: ${currency.format(value)}</title></rect>${actualLabel}`;
+
+  function periodDays() {
+    return period === "all" ? allDays : allDays.slice(-Number(period));
+  }
+
+  function renderControls() {
+    const values = [["14", "14 dage"], ["30", "30 dage"], ["90", "90 dage"], ["all", "Alle"]];
+    byId("forecast-history-controls").replaceChildren(...values.map(([value, label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `period-choice${period === value ? " active" : ""}`;
+      button.textContent = label;
+      button.setAttribute("aria-pressed", String(period === value));
+      button.onclick = () => {
+        period = value;
+        const days = periodDays();
+        if (!days.some(day => day.date === selectedDate)) selectedDate = days.at(-1).date;
+        render();
+      };
+      return button;
+    }));
+  }
+
+  function renderSummary(days) {
+    byId("forecast-history-summary").innerHTML = `
+      ${renderHistoryMetric(1, calculateHistoryMetric(days, 1))}
+      ${renderHistoryMetric(3, calculateHistoryMetric(days, 3))}
+      ${renderHistoryMetric(10, calculateHistoryMetric(days, 10))}
+      <article class="forecast-stat"><span>Valgt periode</span><strong>${integer.format(days.length)} dage</strong><small>${integer.format(history.stored_forecasts || 0)} prognoser gemt i alt</small></article>`;
+  }
+
+  function renderChart(days) {
+    const stableValues = allDays.flatMap(day => series.map(item => day[item.key]).filter(value => value != null));
+    const maxValue = Math.max(...stableValues, 1) * 1.12;
+    const width = Math.max(1040, days.length * 64);
+    const height = 430;
+    const margin = {top: 28, right: 18, bottom: 62, left: 68};
+    const plotWidth = width - margin.left - margin.right;
+    const plotHeight = height - margin.top - margin.bottom;
+    const groupWidth = plotWidth / days.length;
+    const barWidth = Math.min(16, Math.max(5, (groupWidth - 12) / 4));
+    const barsWidth = barWidth * 4 + 6;
+    const y = value => margin.top + plotHeight - value / maxValue * plotHeight;
+    const grid = Array.from({length: 5}, (_, index) => {
+      const value = maxValue * index / 4;
+      const position = y(value);
+      return `<line x1="${margin.left}" x2="${width - margin.right}" y1="${position}" y2="${position}" class="forecast-history-grid"/><text x="${margin.left - 10}" y="${position + 4}" text-anchor="end" class="forecast-history-axis">${integer.format(value / 1000)}k</text>`;
     }).join("");
-    const center = margin.left + (dayIndex + 0.5) * groupWidth;
-    return `${bars}<text x="${center}" y="${height - 34}" text-anchor="middle" class="forecast-history-date">${dayMonth.format(parseDate(day.date))}</text>`;
-  }).join("");
-  container.innerHTML = `<div class="forecast-history-scroll"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Søjlediagram med 1-, 3- og 10-dages forecasts sammenlignet med faktisk omsætning">${grid}${groups}</svg></div>`;
+    const groups = days.map((day, dayIndex) => {
+      const groupStart = margin.left + dayIndex * groupWidth + (groupWidth - barsWidth) / 2;
+      const bars = series.map((item, seriesIndex) => {
+        const value = day[item.key];
+        if (value == null) return "";
+        const x = groupStart + seriesIndex * (barWidth + 2);
+        const top = y(value);
+        const barHeight = margin.top + plotHeight - top;
+        const actualLabel = item.key === "actual"
+          ? `<text x="${x + barWidth / 2}" y="${Math.max(12, top - 6)}" text-anchor="middle" class="forecast-history-value">${integer.format(value / 1000)}k</text>`
+          : "";
+        return `<rect x="${x}" y="${top}" width="${barWidth}" height="${barHeight}" rx="2" class="forecast-history-bar ${item.className}"><title>${fullDate.format(parseDate(day.date))} · ${item.label}: ${currency.format(value)}</title></rect>${actualLabel}`;
+      }).join("");
+      const center = margin.left + (dayIndex + 0.5) * groupWidth;
+      return `<g class="forecast-history-day${day.date === selectedDate ? " active" : ""}" data-history-date="${day.date}" role="button" tabindex="0" aria-pressed="${day.date === selectedDate}" aria-label="Vis detaljer for ${fullDate.format(parseDate(day.date))}"><rect x="${margin.left + dayIndex * groupWidth}" y="${margin.top}" width="${groupWidth}" height="${plotHeight}" class="forecast-history-selection"/>${bars}<text x="${center}" y="${height - 34}" text-anchor="middle" class="forecast-history-date">${dayMonth.format(parseDate(day.date))}</text></g>`;
+    }).join("");
+    container.innerHTML = `<div class="forecast-history-scroll"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Søjlediagram med 1-, 3- og 10-dages forecasts sammenlignet med faktisk omsætning. Vælg en dato for detaljer.">${grid}${groups}</svg></div>`;
+    container.querySelectorAll("[data-history-date]").forEach(group => {
+      const select = () => { selectedDate = group.dataset.historyDate; render(); };
+      group.addEventListener("click", select);
+      group.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); }
+      });
+    });
+  }
+
+  function renderDetail(days) {
+    const day = days.find(value => value.date === selectedDate) || days.at(-1);
+    const availableHorizons = ["1", "3", "10"].filter(value => day.forecasts?.[value] || day[`forecast_${value}`] != null);
+    if (!availableHorizons.includes(selectedHorizon)) selectedHorizon = availableHorizons[0];
+    const forecast = day.forecasts?.[selectedHorizon] || {
+      value: day[`forecast_${selectedHorizon}`], weather: null, created_at: null
+    };
+    const error = forecast.value - day.actual;
+    const assessment = weatherAssessment(forecast.weather, day.actual_weather, error);
+    const actual = day.actual_weather;
+    const predicted = forecast.weather;
+    const eventText = (day.events || []).map(event => event.names).filter(Boolean).join(" · ");
+    byId("forecast-history-detail").innerHTML = `
+      <div class="forecast-history-detail-heading"><div><span>Valgt salgsdag</span><h4>${fullDate.format(parseDate(day.date))}</h4></div><div class="forecast-history-horizons" aria-label="Vælg forecasthorisont">${availableHorizons.map(value => `<button type="button" class="period-choice${selectedHorizon === value ? " active" : ""}" data-history-horizon="${value}" aria-pressed="${selectedHorizon === value}">${value} dag${value === "1" ? "" : "e"} før</button>`).join("")}</div></div>
+      <div class="forecast-history-detail-grid">
+        <div><span>Forecast</span><strong>${currency.format(forecast.value)}</strong><small>${selectedHorizon} dag${selectedHorizon === "1" ? "" : "e"} før</small></div>
+        <div><span>Faktisk salg</span><strong>${currency.format(day.actual)}</strong><small>${eventText ? escapeHtml(eventText) : "Ingen registreret event"}</small></div>
+        <div><span>Afvigelse</span><strong class="${Math.abs(error) <= day.actual * 0.1 ? "" : "staffing-negative"}">${signedCurrency(error)}</strong><small>${percent.format(day.actual ? error / day.actual : 0)} · positiv betyder overforecast</small></div>
+      </div>
+      <div class="forecast-weather-comparison">
+        <div class="forecast-weather-comparison-heading"><h4>Vejrprognose mod faktisk vejr</h4><span>${forecast.weather_run_at ? `Vejrgrundlag gemt ${dateTime.format(new Date(forecast.weather_run_at))}` : "Vejrgrundlag ikke gemt"}</span></div>
+        <table><thead><tr><th>Måling</th><th>Forventet</th><th>Faktisk</th><th>Ændring</th></tr></thead><tbody>
+          <tr><th>Maks. temperatur</th><td>${weatherNumber(predicted?.temperature_max, "°C")}</td><td>${weatherNumber(actual?.temperature_max, "°C")}</td><td>${weatherDifference(actual?.temperature_max, predicted?.temperature_max, "°C")}</td></tr>
+          <tr><th>Regn</th><td>${weatherNumber(predicted?.precipitation_sum, "mm")}</td><td>${weatherNumber(actual?.precipitation_sum, "mm")}</td><td>${weatherDifference(actual?.precipitation_sum, predicted?.precipitation_sum, "mm")}</td></tr>
+          <tr><th>Solskin</th><td>${weatherNumber(predicted?.sunshine_hours, "timer")}</td><td>${weatherNumber(actual?.sunshine_hours, "timer")}</td><td>${weatherDifference(actual?.sunshine_hours, predicted?.sunshine_hours, "timer")}</td></tr>
+        </tbody></table>
+      </div>
+      <div class="forecast-history-assessment ${assessment.level}"><strong>${assessment.title}</strong><p>${assessment.description}</p></div>`;
+    byId("forecast-history-detail").querySelectorAll("[data-history-horizon]").forEach(button => {
+      button.onclick = () => { selectedHorizon = button.dataset.historyHorizon; renderDetail(days); };
+    });
+  }
+
+  function render() {
+    const days = periodDays();
+    renderControls();
+    renderSummary(days);
+    renderChart(days);
+    renderDetail(days);
+  }
+
+  render();
 }
 
 function renderForecastComparison(days) {

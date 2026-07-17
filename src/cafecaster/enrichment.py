@@ -33,6 +33,50 @@ HOURLY_VARIABLES = (
 )
 FORECAST_VARIABLES = HOURLY_VARIABLES + ("precipitation_probability",)
 
+COPENHAGEN_SCHOOL_HOLIDAYS: dict[int, tuple[tuple[str, date, date, str], ...]] = {
+    2022: (
+        (
+            "Vinterferie",
+            date(2022, 2, 14),
+            date(2022, 2, 18),
+            "https://www.tidtilleg.dk/koebenhavn-skoleferie-2022-og-2023/",
+        ),
+        (
+            "Påskeferie",
+            date(2022, 4, 11),
+            date(2022, 4, 18),
+            "https://www.tidtilleg.dk/koebenhavn-skoleferie-2022-og-2023/",
+        ),
+        (
+            "Kristi Himmelfartsferie",
+            date(2022, 5, 26),
+            date(2022, 5, 27),
+            "https://www.tidtilleg.dk/koebenhavn-skoleferie-2022-og-2023/",
+        ),
+        (
+            "Sommerferie",
+            date(2022, 6, 27),
+            date(2022, 8, 5),
+            "https://vi.aula.dk/sites/vi.aula.dk/files/2023-02/"
+            "Vejledende%20ferieplan%20%20for%202022-2023%20og%202023-2024_0.pdf",
+        ),
+        (
+            "Efterårsferie",
+            date(2022, 10, 17),
+            date(2022, 10, 21),
+            "https://vi.aula.dk/sites/vi.aula.dk/files/2023-02/"
+            "Vejledende%20ferieplan%20%20for%202022-2023%20og%202023-2024_0.pdf",
+        ),
+        (
+            "Juleferie",
+            date(2022, 12, 22),
+            date(2022, 12, 31),
+            "https://vi.aula.dk/sites/vi.aula.dk/files/2023-02/"
+            "Vejledende%20ferieplan%20%20for%202022-2023%20og%202023-2024_0.pdf",
+        ),
+    ),
+}
+
 
 class EnrichmentAPIError(RuntimeError):
     pass
@@ -209,6 +253,27 @@ def sync_calendar(
                 "source_url": (event.get("urls") or {}).get("year"),
                 "raw_json": event,
             })
+        for name, start, end, source_url in COPENHAGEN_SCHOOL_HOLIDAYS.get(year, ()):
+            current = start
+            while current <= end:
+                rows.append({
+                    "event_date": current,
+                    "slug": f"school-holiday-{name.lower().replace(' ', '-')}",
+                    "name": name,
+                    "category": "school_holiday",
+                    "is_public_holiday": False,
+                    "is_observance": False,
+                    "is_day_off": False,
+                    "is_school_holiday": True,
+                    "source_url": source_url,
+                    "raw_json": {
+                        "name": name,
+                        "period_start": start.isoformat(),
+                        "period_end": end.isoformat(),
+                        "municipality": "København",
+                    },
+                })
+                current += timedelta(days=1)
     return warehouse.upsert_calendar_events(rows)
 
 
