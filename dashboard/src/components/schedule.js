@@ -13,11 +13,7 @@ const signedCurrency = value => `${value > 0 ? "+" : ""}${currency.format(value)
 
 function requirements(day, data, target) {
   const profile = data.hour_profiles[String(weekdayIndex(day.date))];
-  return profile.map((share, index) => {
-    const hour = data.opening_hour + index;
-    const minimum = hour >= 11 && hour < 14 ? 3 : 2;
-    return Math.ceil(Math.max(minimum, day.revenue * share / target));
-  });
+  return profile.map(share => Math.ceil(Math.max(data.minimum_staff ?? 1, day.revenue * share / target)));
 }
 
 export function optimizeHourlySchedule(day, data, target = data.target) {
@@ -29,19 +25,30 @@ export function optimizeHourlySchedule(day, data, target = data.target) {
     }
   }
   const coverage = Array(required.length).fill(0);
+  const minimumStaff = data.minimum_staff ?? 1;
+  const maximumCoverage = required.map(value => Math.floor(value * (1 + (data.max_overstaff_ratio ?? 0.20))));
+  const overstaffPenalty = data.overstaff_penalty ?? 1.25;
   const chosen = [];
   for (let guard = 0; guard < 100 && coverage.some((value, index) => value < required[index]); guard += 1) {
     let best = null;
     for (const candidate of candidates) {
+      let minimumDeficit = 0;
       let deficit = 0;
       let excess = 0;
+      let exceedsLimit = false;
       for (let hour = candidate.start; hour < candidate.end; hour += 1) {
         const index = hour - data.opening_hour;
+        if (coverage[index] + 1 > maximumCoverage[index]) {
+          exceedsLimit = true;
+          break;
+        }
+        if (coverage[index] < minimumStaff) minimumDeficit += 1;
         if (coverage[index] < required[index]) deficit += 1;
         else excess += 1;
       }
-      const score = deficit * 100 - candidate.hours - excess * 2;
-      if (deficit && (!best || score > best.score || (score === best.score && candidate.hours < best.hours))) best = {...candidate, score};
+      if (exceedsLimit) continue;
+      const score = minimumDeficit * 100000 + deficit * 100 - excess * 100 * overstaffPenalty - candidate.hours;
+      if (deficit && score > 0 && (!best || score > best.score || (score === best.score && candidate.hours < best.hours))) best = {...candidate, score};
     }
     if (!best) break;
     chosen.push(best);
@@ -65,7 +72,7 @@ export function optimizeHourlySchedule(day, data, target = data.target) {
   }
   const shifts = [...grouped.values()].sort((a, b) => a.start - b.start || a.end - b.end);
   const totalHours = shifts.reduce((sum, shift) => sum + shift.hours * shift.count, 0);
-  return {required, coverage, shifts, totalHours, cost: totalHours * data.average_hourly_cost};
+  return {required, maximumCoverage, coverage, shifts, totalHours, cost: totalHours * data.average_hourly_cost};
 }
 
 function plannedFor(date, data) {
@@ -121,9 +128,11 @@ function calendar(days, data, target, selected, compact = false) {
 }
 
 function expandOptimal(shifts) {
-  return shifts.flatMap(shift => Array.from({length: shift.count}, (_, index) => ({
-    label: `Forslag ${index + 1}`, start: clock(shift.start), end: clock(shift.end), hours: shift.hours
-  })));
+  return shifts
+    .flatMap(shift => Array.from({length: shift.count}, () => ({
+      start: clock(shift.start), end: clock(shift.end), hours: shift.hours
+    })))
+    .map((shift, index) => ({...shift, label: `Vagt ${index + 1}`}));
 }
 
 function timelineRows(label, shifts, kind, data) {
@@ -168,13 +177,14 @@ function multiDayComparison(days, data, target, selected) {
 function detail(day, days, data, target) {
   const difference = planDifference(day, data, target);
   const optimalRows = expandOptimal(difference.optimal.shifts);
-  const ticks = Array.from({length: data.closing_hour - data.opening_hour + 1}, (_, index) => `<span>${clock(data.opening_hour + index)}</span>`).join("");
+  const duration = data.closing_hour - data.opening_hour;
+  const ticks = Array.from({length: duration + 1}, (_, index) => `<span style="left:${index / duration * 100}%">${clock(data.opening_hour + index)}</span>`).join("");
   const savings = Math.max(0, difference.money);
   return `<div class="schedule-detail-heading"><div><span>Valgt dag</span><strong>${fullDate.format(parseDate(day.date))}</strong><small>${weather(day)}</small></div><div><span>Optimal plan</span><strong>${decimal.format(difference.optimal.totalHours)} timer</strong><small>${optimalRows.length} vagter · ${data.min_shift_hours}–${data.max_shift_hours} timer</small></div><div><span>Planday</span><strong>${decimal.format(difference.planned.hours)} timer</strong><small>${difference.planned.shifts.length} planlagte vagter</small></div><div><span>${difference.money >= 0 ? "Potentiel besparelse" : "Manglende dækning"}</span><strong class="${difference.money >= 0 ? "staffing-positive" : "staffing-negative"}">${difference.money >= 0 ? currency.format(savings) : `${decimal.format(Math.abs(difference.hours))} timer`}</strong><small>${difference.money >= 0 ? `${decimal.format(Math.max(0, difference.hours))} timer` : "ift. optimal plan"}</small></div></div>
     ${multiDayComparison(comparisonWindow(days, day.date), data, target, day.date)}
     <h3 class="schedule-selected-title">Konkrete vagter · ${shortDate.format(parseDate(day.date))}</h3>
     <div class="schedule-timeline" role="img" aria-label="Tidslinje med eksisterende Planday-vagter og optimal vagtplan for ${fullDate.format(parseDate(day.date))}">
-      <div class="schedule-axis">${ticks}</div>
+      <div class="schedule-axis"><span class="schedule-axis-spacer" aria-hidden="true"></span><div class="schedule-axis-track">${ticks}</div></div>
       ${timelineRows("Planday", difference.planned.shifts, "planned", data)}
       ${timelineRows("Optimal", optimalRows, "optimal", data)}
     </div>
