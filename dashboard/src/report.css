@@ -51,6 +51,11 @@ h2, h3, p { margin: 0; }
 .metric-inline strong { font-size: 1.25rem; }
 .chart { width: 100%; min-width: 0; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--sans-serif); }
+.sales-comparison-legend { display: flex; gap: 1rem; flex-wrap: wrap; margin: -0.25rem 0 0.65rem; color: var(--theme-foreground-muted); font-size: 0.78rem; }
+.sales-comparison-legend span { display: flex; align-items: center; gap: 0.35rem; }
+.sales-comparison-legend i { width: 1.25rem; height: 0.45rem; border-radius: 0.1rem; background: var(--theme-foreground-focus); }
+.sales-comparison-legend i.last-year { background: #e98224; }
+.sales-comparison-legend i.all-years { background: #e765a7; }
 .primary-focus {
   margin-top: 1.25rem; padding: 1rem; border: solid 1px var(--theme-foreground-faintest);
   border-radius: 0.45rem; background: var(--theme-background-alt);
@@ -207,6 +212,12 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .forecast-history-legend .horizon-3, .forecast-history-bar.horizon-3 { fill: light-dark(oklch(0.61 0.14 230), oklch(0.78 0.11 230)); background: light-dark(oklch(0.61 0.14 230), oklch(0.78 0.11 230)); }
 .forecast-history-legend .horizon-10, .forecast-history-bar.horizon-10 { fill: light-dark(oklch(0.72 0.10 210), oklch(0.82 0.09 210)); background: light-dark(oklch(0.72 0.10 210), oklch(0.82 0.09 210)); }
 .forecast-history-legend .actual, .forecast-history-bar.actual { fill: var(--theme-foreground); background: var(--theme-foreground); }
+.forecast-history-legend .xgb, .forecast-history-bar.xgb { fill: light-dark(oklch(0.55 0.18 250), oklch(0.72 0.14 250)); background: light-dark(oklch(0.55 0.18 250), oklch(0.72 0.14 250)); }
+.forecast-history-legend .summer-xgb, .forecast-history-bar.summer-xgb { fill: light-dark(oklch(0.72 0.16 75), oklch(0.82 0.14 80)); background: light-dark(oklch(0.72 0.16 75), oklch(0.82 0.14 80)); }
+.forecast-history-legend .tft, .forecast-history-bar.tft { fill: light-dark(oklch(0.58 0.16 155), oklch(0.74 0.13 155)); background: light-dark(oklch(0.58 0.16 155), oklch(0.74 0.13 155)); }
+.forecast-history-summary .xgb { border-top-color: light-dark(oklch(0.55 0.18 250), oklch(0.72 0.14 250)); }
+.forecast-history-summary .summer-xgb { border-top-color: light-dark(oklch(0.72 0.16 75), oklch(0.82 0.14 80)); }
+.forecast-history-summary .tft { border-top-color: light-dark(oklch(0.58 0.16 155), oklch(0.74 0.13 155)); }
 .forecast-history-chart { width: 100%; min-width: 0; }
 .forecast-history-scroll { width: 100%; overflow-x: auto; padding: 0.25rem 0 0.5rem; }
 .forecast-history-scroll svg { display: block; width: 100%; min-width: 1040px; height: auto; font-family: var(--sans-serif); }
@@ -240,8 +251,8 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .forecast-staffing-heading > div { display: grid; gap: 0.25rem; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; }
 .forecast-staffing-heading span, .forecast-staffing-heading small, .forecast-shift span, .forecast-shift small { color: var(--theme-foreground-muted); font-size: 0.78rem; }
 .forecast-staffing-heading small { display: block; }
-.forecast-staffing-difference.under strong, .forecast-roster-metrics .under strong { color: light-dark(oklch(0.52 0.19 25), oklch(0.76 0.14 25)); }
-.forecast-staffing-difference.over strong, .forecast-roster-metrics .over strong { color: light-dark(oklch(0.46 0.15 145), oklch(0.77 0.13 145)); }
+.forecast-staffing-difference.under strong, .forecast-roster-metrics .under strong { color: light-dark(oklch(0.46 0.15 145), oklch(0.77 0.13 145)); }
+.forecast-staffing-difference.over strong, .forecast-roster-metrics .over strong { color: light-dark(oklch(0.52 0.19 25), oklch(0.76 0.14 25)); }
 .forecast-shift-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }
 .forecast-shift { display: grid; gap: 0.2rem; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-top-width: 3px; border-radius: 0.4rem; }
 .forecast-shift.active { border-top-color: var(--theme-foreground-focus); }
@@ -307,6 +318,13 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
 .schedule-long-weeks h3 { margin: 0 0 0.4rem; }
 .schedule-calendar.compact .schedule-day { min-height: 126px; }
 .schedule-calendar.compact .schedule-saving { font-size: 0.66rem; line-height: 1.35; }
+.schedule-fill-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 1.5rem; align-items: center; margin: 1.5rem 0 2rem; padding: 1.1rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.5rem; background: var(--theme-background-alt); }
+.schedule-fill-panel h3, .schedule-fill-panel p { margin: 0; }
+.schedule-fill-panel p { margin-top: 0.3rem; color: var(--theme-foreground-muted); font-size: 0.82rem; }
+.schedule-fill-panel button { padding: 0.7rem 1rem; color: var(--theme-background); background: var(--theme-foreground); border: 0; border-radius: 0.4rem; font: inherit; font-weight: 650; cursor: pointer; }
+.schedule-fill-panel button:disabled { opacity: 0.45; cursor: default; }
+.schedule-fill-result { grid-column: 1 / -1; display: grid; gap: 0.2rem; color: var(--theme-foreground-muted); font-size: 0.82rem; }
+.schedule-fill-result strong { color: var(--theme-foreground); }
 .schedule-naive-evaluation { display: grid; gap: 0.2rem; width: fit-content; min-width: min(100%, 18rem); margin: 0.8rem 0; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; }
 .schedule-naive-evaluation span, .schedule-naive-evaluation small { color: var(--theme-foreground-muted); font-size: 0.78rem; }
 .schedule-naive-evaluation strong { font-size: 1.35rem; }
@@ -377,6 +395,8 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
   .schedule-rule-grid { grid-template-columns: 1fr; }
   .schedule-rule-grid > div:nth-child(odd) { border-right: 0; }
   .schedule-calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .schedule-fill-panel { grid-template-columns: 1fr; }
+  .schedule-fill-result { grid-column: auto; }
   .schedule-weekday, .schedule-day.empty { display: none; }
   .schedule-detail-heading { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .schedule-comparison-title { align-items: start; flex-direction: column; }

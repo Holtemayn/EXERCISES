@@ -6,6 +6,7 @@ import numpy as np
 
 
 EVALUATION_HORIZONS = (1, 3, 10)
+EVALUATION_MODELS = ("xgb", "summer_xgb", "tft")
 
 
 def load_forecast_evaluation(
@@ -207,9 +208,89 @@ def load_forecast_evaluation(
     stored = connection.execute(
         "SELECT COUNT(*) FROM demand_forecast_daily"
     ).fetchone()[0]
+    model_rows = connection.execute(f"""
+        WITH forecasts AS (
+            SELECT
+                target_date,
+                predicted_net_sales,
+                CASE
+                    WHEN model_version LIKE '%:summer_xgb' THEN 'summer_xgb'
+                    WHEN model_version LIKE '%:tft' THEN 'tft'
+                    WHEN model_version LIKE '%:xgb' THEN 'xgb'
+                END AS model,
+                COALESCE(
+                    {stored_horizon},
+                    DATE_DIFF(
+                        'day',
+                        CAST(created_at AT TIME ZONE 'Europe/Copenhagen' AS DATE),
+                        target_date
+                    ) + 1
+                ) AS horizon,
+                ROW_NUMBER() OVER (
+                    PARTITION BY target_date,
+                        CASE
+                            WHEN model_version LIKE '%:summer_xgb' THEN 'summer_xgb'
+                            WHEN model_version LIKE '%:tft' THEN 'tft'
+                            WHEN model_version LIKE '%:xgb' THEN 'xgb'
+                        END
+                    ORDER BY created_at DESC
+                ) AS recency
+            FROM demand_forecast_daily
+            WHERE model_version LIKE '%:xgb'
+               OR model_version LIKE '%:summer_xgb'
+               OR model_version LIKE '%:tft'
+        ), evaluated AS (
+            SELECT
+                quality.sale_date,
+                quality.cleaned_net_sales AS actual,
+                MAX(predicted_net_sales) FILTER (
+                    WHERE model = 'xgb' AND recency = 1 AND horizon = 1
+                ) AS xgb,
+                MAX(predicted_net_sales) FILTER (
+                    WHERE model = 'summer_xgb' AND recency = 1 AND horizon = 1
+                ) AS summer_xgb,
+                MAX(predicted_net_sales) FILTER (
+                    WHERE model = 'tft' AND recency = 1 AND horizon = 1
+                ) AS tft
+            FROM training_day_quality AS quality
+            LEFT JOIN forecasts ON forecasts.target_date = quality.sale_date
+            GROUP BY quality.sale_date, quality.cleaned_net_sales
+            HAVING COUNT(*) FILTER (WHERE recency = 1 AND horizon = 1) > 0
+            ORDER BY quality.sale_date DESC
+            LIMIT ?
+        )
+        SELECT * FROM evaluated ORDER BY sale_date
+    """, [limit]).fetchall()
+    model_days = [{
+        "date": row[0].isoformat(),
+        "actual": float(row[1]),
+        "xgb": None if row[2] is None else float(row[2]),
+        "summer_xgb": None if row[3] is None else float(row[3]),
+        "tft": None if row[4] is None else float(row[4]),
+    } for row in model_rows]
+    model_metrics = {}
+    for model in EVALUATION_MODELS:
+        pairs = [
+            (day["actual"], day[model])
+            for day in model_days if day[model] is not None
+        ]
+        actual = np.asarray([pair[0] for pair in pairs], dtype=float)
+        predicted = np.asarray([pair[1] for pair in pairs], dtype=float)
+        absolute = np.abs(predicted - actual)
+        denominator = float(np.abs(actual).sum())
+        model_metrics[model] = {
+            "observations": len(pairs),
+            "mae": float(absolute.mean()) if len(pairs) else None,
+            "wape": float(absolute.sum() / denominator) if denominator else None,
+            "bias": float((predicted - actual).sum() / denominator)
+            if denominator else None,
+        }
     return {
         "days": days,
         "metrics": metrics,
         "stored_forecasts": int(stored),
         "horizons": list(EVALUATION_HORIZONS),
+        "model_days": model_days,
+        "model_metrics": model_metrics,
+        "models": list(EVALUATION_MODELS),
     }

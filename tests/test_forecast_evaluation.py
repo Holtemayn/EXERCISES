@@ -31,6 +31,7 @@ def test_stored_forecasts_are_joined_to_actual_sales_by_horizon(tmp_path) -> Non
             ("three", 6500, "model:xgb", created_at, 3),
             ("ten", 7000, "model:xgb", created_at, 10),
             ("tft", 100, "model:tft", created_at, 1),
+            ("summer", 6200, "model:summer_xgb", created_at, 1),
         ])
         forecast_run_at = datetime(2026, 6, 29, 6, tzinfo=timezone.utc)
         forecast_weather = [{
@@ -56,7 +57,7 @@ def test_stored_forecasts_are_joined_to_actual_sales_by_horizon(tmp_path) -> Non
 
         result = load_forecast_evaluation(warehouse.connection)
 
-    assert result["stored_forecasts"] == 4
+    assert result["stored_forecasts"] == 5
     day = result["days"][0]
     assert day["date"] == "2026-07-01"
     assert day["actual"] == 6000.0
@@ -85,3 +86,10 @@ def test_stored_forecasts_are_joined_to_actual_sales_by_horizon(tmp_path) -> Non
     assert result["metrics"]["1"]["mae"] == 500.0
     assert result["metrics"]["3"]["mae"] == 500.0
     assert result["metrics"]["10"]["mae"] == 1000.0
+    assert result["model_days"] == [{
+        "date": "2026-07-01", "actual": 6000.0,
+        "xgb": 5500.0, "summer_xgb": 6200.0, "tft": 100.0,
+    }]
+    assert result["model_metrics"]["xgb"]["mae"] == 500.0
+    assert result["model_metrics"]["summer_xgb"]["mae"] == 200.0
+    assert result["model_metrics"]["tft"]["mae"] == 5900.0

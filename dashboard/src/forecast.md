@@ -55,6 +55,25 @@ toc: false
   <div id="forecast-history-detail" class="forecast-history-detail" aria-live="polite"></div>
 </section>
 
+<section class="forecast-history-section" aria-labelledby="forecast-model-history-title">
+  <div class="section-heading forecast-section-heading">
+    <div>
+      <h3 id="forecast-model-history-title">Så præcist ramte de tre modeller</h3>
+      <p>Sammenlign modellernes gemte 1-dagsprognoser med det faktiske salg i samme periode.</p>
+    </div>
+    <div class="forecast-history-legend" aria-label="Historiske modeller">
+      <span><i class="xgb"></i>Hovedforecast-XGB</span>
+      <span><i class="summer-xgb"></i>Sommer-XGB</span>
+      <span><i class="tft"></i>TFT-alternativ</span>
+      <span><i class="actual"></i>Faktisk</span>
+    </div>
+  </div>
+  <div id="forecast-model-history-controls" class="forecast-history-controls" aria-label="Vælg evalueringsperiode for modeller"></div>
+  <div id="forecast-model-history-summary" class="forecast-history-summary" aria-live="polite"></div>
+  <div id="forecast-model-history-chart" class="forecast-history-chart"></div>
+  <div id="forecast-model-history-detail" class="forecast-history-detail" aria-live="polite"></div>
+</section>
+
 <section class="forecast-note" aria-labelledby="forecast-method-title">
   <h3 id="forecast-method-title">Sådan skal forecastet læses</h3>
   <p>Alle tre modeller bruger det seneste Open-Meteo-vejr, kalender, ferieperioder og historisk cafétrend. Den viste gennemsnitlige CV-MAE er gennemsnittet på tværs af modellens tidsserie-folds og kan derfor være lavere end fejlen i en særlig vanskelig, nyere periode. Sommer-XGB er kun beregnet til 15. april–15. september og er trænet på sommerobservationer fra 2022–2026. XGBoost-forklaringerne viser eksakte TreeSHAP-bidrag i kroner omkring modellernes basisniveau. TFT-vægtene viser, hvilke variable og historiske dage netværket fokuserer på; de viser relevans, men ikke en kausal effekt eller retning. Registrerede eventdage vises som baselineprognoser: en særlig eventeffekt er ikke automatisk lagt oveni. Forskellen mellem modellerne er modelusikkerhed, ikke et statistisk konfidensinterval.</p>

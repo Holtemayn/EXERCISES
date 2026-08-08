@@ -13,20 +13,25 @@ const signedCurrency = value => `${value > 0 ? "+" : ""}${currency.format(value)
 
 function requirements(day, data, target) {
   const profile = data.hour_profiles[String(weekdayIndex(day.date))];
-  return profile.map(share => Math.ceil(Math.max(data.minimum_staff ?? 1, day.revenue * share / target)));
+  return profile.map(share => Math.ceil(Math.max(data.minimum_staff ?? 2, day.revenue * share / target)));
 }
 
 export function optimizeHourlySchedule(day, data, target = data.target) {
   const required = requirements(day, data, target);
   const candidates = [];
-  for (let start = data.opening_hour; start <= data.closing_hour - data.min_shift_hours; start += 1) {
-    for (let length = data.min_shift_hours; length <= data.max_shift_hours && start + length <= data.closing_hour; length += 1) {
+  const shiftLengths = data.shift_lengths || [6, 8];
+  for (let start = data.opening_hour; start <= data.closing_hour - Math.min(...shiftLengths); start += 1) {
+    for (const length of shiftLengths) {
+      if (start + length > data.closing_hour) continue;
       candidates.push({start, end: start + length, hours: length});
     }
   }
   const coverage = Array(required.length).fill(0);
-  const minimumStaff = data.minimum_staff ?? 1;
-  const maximumCoverage = required.map(value => Math.floor(value * (1 + (data.max_overstaff_ratio ?? 0.20))));
+  const minimumStaff = data.minimum_staff ?? 2;
+  const maximumCoverage = required.map(value => Math.max(
+    value + (value === minimumStaff ? 1 : 0),
+    Math.floor(value * (1 + (data.max_overstaff_ratio ?? 0.20)))
+  ));
   const overstaffPenalty = data.overstaff_penalty ?? 1.25;
   const chosen = [];
   for (let guard = 0; guard < 100 && coverage.some((value, index) => value < required[index]); guard += 1) {
@@ -98,7 +103,7 @@ function weather(day) {
 function planDifference(day, data, target) {
   const optimal = optimizeHourlySchedule(day, data, target);
   const planned = plannedFor(day.date, data);
-  return {optimal, planned, hours: planned.hours - optimal.totalHours, money: planned.cost - optimal.cost};
+  return {optimal, planned, hours: optimal.totalHours - planned.hours, money: optimal.cost - planned.cost};
 }
 
 function weekNumber(value) {
@@ -114,14 +119,13 @@ function calendar(days, data, target, selected, compact = false) {
   const cells = Array.from({length: padding}, () => `<span class="schedule-day empty"></span>`);
   for (const day of days) {
     const difference = planDifference(day, data, target);
-    const saving = Math.max(0, difference.money);
     cells.push(`<button type="button" class="schedule-day${day.date === selected ? " active" : ""}" data-date="${day.date}" aria-pressed="${day.date === selected}">
       <span class="schedule-day-date"><strong>${shortDate.format(parseDate(day.date))}</strong><small>${day.source === "forecast" ? "Forecast" : "Naivt forecast"}</small></span>
       ${compact ? "" : `<span class="schedule-weather">${weather(day)}</span>`}
       <span class="schedule-day-hours"><span>Optimal <b>${decimal.format(difference.optimal.totalHours)} t</b></span><span>Planday <b>${decimal.format(difference.planned.hours)} t</b></span></span>
       ${compact
-        ? `<span class="schedule-saving ${difference.money >= 0 ? "positive" : "negative"}">Difference ${signedHours(difference.hours)} · ${signedCurrency(difference.money)}</span>`
-        : `<span class="schedule-saving ${difference.money >= 0 ? "positive" : "negative"}">${difference.money >= 0 ? `${currency.format(saving)} kan frigøres` : `${decimal.format(Math.abs(difference.hours))} t mangler`}</span>`}
+        ? `<span class="schedule-saving ${difference.hours > 0 ? "positive" : difference.hours < 0 ? "negative" : ""}">Difference ${signedHours(difference.hours)} · ${signedCurrency(difference.money)}</span>`
+        : `<span class="schedule-saving ${difference.hours > 0 ? "positive" : difference.hours < 0 ? "negative" : ""}">${difference.hours > 0 ? `+${decimal.format(difference.hours)} t for få` : difference.hours < 0 ? `−${decimal.format(Math.abs(difference.hours))} t for mange` : "I balance"}</span>`}
     </button>`);
   }
   return `<div class="schedule-calendar${compact ? " compact" : ""}">${weekdays.map(day => `<span class="schedule-weekday">${day}</span>`).join("")}${cells.join("")}</div>`;
@@ -179,8 +183,8 @@ function detail(day, days, data, target) {
   const optimalRows = expandOptimal(difference.optimal.shifts);
   const duration = data.closing_hour - data.opening_hour;
   const ticks = Array.from({length: duration + 1}, (_, index) => `<span style="left:${index / duration * 100}%">${clock(data.opening_hour + index)}</span>`).join("");
-  const savings = Math.max(0, difference.money);
-  return `<div class="schedule-detail-heading"><div><span>Valgt dag</span><strong>${fullDate.format(parseDate(day.date))}</strong><small>${weather(day)}</small></div><div><span>Optimal plan</span><strong>${decimal.format(difference.optimal.totalHours)} timer</strong><small>${optimalRows.length} vagter · ${data.min_shift_hours}–${data.max_shift_hours} timer</small></div><div><span>Planday</span><strong>${decimal.format(difference.planned.hours)} timer</strong><small>${difference.planned.shifts.length} planlagte vagter</small></div><div><span>${difference.money >= 0 ? "Potentiel besparelse" : "Manglende dækning"}</span><strong class="${difference.money >= 0 ? "staffing-positive" : "staffing-negative"}">${difference.money >= 0 ? currency.format(savings) : `${decimal.format(Math.abs(difference.hours))} timer`}</strong><small>${difference.money >= 0 ? `${decimal.format(Math.max(0, difference.hours))} timer` : "ift. optimal plan"}</small></div></div>
+  const shiftLabel = (data.shift_lengths || [6, 8]).join(" eller ");
+  return `<div class="schedule-detail-heading"><div><span>Valgt dag</span><strong>${fullDate.format(parseDate(day.date))}</strong><small>${weather(day)}</small></div><div><span>Optimal plan</span><strong>${decimal.format(difference.optimal.totalHours)} timer</strong><small>${optimalRows.length} vagter · ${shiftLabel} timer</small></div><div><span>Planday</span><strong>${decimal.format(difference.planned.hours)} timer</strong><small>${difference.planned.shifts.length} planlagte vagter</small></div><div><span>${difference.hours > 0 ? "For få planlagte timer" : difference.hours < 0 ? "For mange planlagte timer" : "Timer i balance"}</span><strong class="${difference.hours > 0 ? "staffing-positive" : difference.hours < 0 ? "staffing-negative" : ""}">${signedHours(difference.hours)}</strong><small>${signedCurrency(difference.money)} mod optimal plan</small></div></div>
     ${multiDayComparison(comparisonWindow(days, day.date), data, target, day.date)}
     <h3 class="schedule-selected-title">Konkrete vagter · ${shortDate.format(parseDate(day.date))}</h3>
     <div class="schedule-timeline" style="--schedule-hours:${duration}" role="img" aria-label="Tidslinje med eksisterende Planday-vagter og optimal vagtplan for ${fullDate.format(parseDate(day.date))}">
@@ -189,6 +193,35 @@ function detail(day, days, data, target) {
       ${timelineRows("Optimal", optimalRows, "optimal", data)}
     </div>
     <div class="schedule-coverage" style="--schedule-hours:${duration}"><h3>Forecastet timesalg og dækning</h3>${difference.optimal.required.map((required, index) => `<span><b>${clock(data.opening_hour + index)}</b><i style="height:${Math.min(100, required / Math.max(...difference.optimal.required) * 100)}%"></i><small>${required} på arbejde</small></span>`).join("")}</div>`;
+}
+
+function groupByIsoWeek(days) {
+  const groups = [];
+  for (const day of days) {
+    const date = new Date(`${day.date}T00:00:00Z`);
+    const weekday = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - weekday);
+    const key = `${date.getUTCFullYear()}-${weekNumber(day.date)}`;
+    const group = groups.at(-1);
+    if (group?.key === key) group.days.push(day);
+    else groups.push({key, week: weekNumber(day.date), days: [day]});
+  }
+  return groups;
+}
+
+function fillSchedule(data, target) {
+  const firstIndex = data.days.findIndex(day => plannedFor(day.date, data).hours === 0);
+  if (firstIndex < 0) return null;
+  const days = data.days.slice(firstIndex, firstIndex + 84);
+  const plans = days.map(day => optimizeHourlySchedule(day, data, target));
+  return {
+    start: days[0].date,
+    end: days.at(-1).date,
+    days: plans.length,
+    shifts: plans.reduce((sum, plan) => sum + plan.shifts.reduce((count, shift) => count + shift.count, 0), 0),
+    hours: plans.reduce((sum, plan) => sum + plan.totalHours, 0),
+    cost: plans.reduce((sum, plan) => sum + plan.cost, 0),
+  };
 }
 
 export function createSchedule(data) {
@@ -210,19 +243,30 @@ export function createSchedule(data) {
     naiveMaeContext.textContent = "Ingen sammenlignelige salgsdage i 2026 endnu";
   }
   function render() {
-    const days = horizon === "14" ? data.days.slice(0, 14) : data.days;
+    const days = horizon === "14" ? data.days.slice(0, 14) : data.days.slice(0, 84);
     if (!days.some(day => day.date === selected)) selected = days[0].date;
     document.getElementById("schedule-calendar").innerHTML = horizon === "14"
       ? calendar(days, data, target, selected)
-      : `<div class="schedule-long-weeks">${Array.from({length: 12}, (_, index) => `<section><h3>Uge ${weekNumber(days[index * 7].date)}</h3>${calendar(days.slice(index * 7, index * 7 + 7), data, target, selected, true)}</section>`).join("")}</div>`;
+      : `<div class="schedule-long-weeks">${groupByIsoWeek(days).map(week => `<section><h3>Uge ${week.week}</h3>${calendar(week.days, data, target, selected, true)}</section>`).join("")}</div>`;
     document.getElementById("schedule-detail").innerHTML = detail(data.days.find(day => day.date === selected), days, data, target);
     document.getElementById("schedule-calendar").querySelectorAll("[data-date]").forEach(button => button.onclick = () => { selected = button.dataset.date; render(); });
     document.getElementById("schedule-detail").querySelectorAll("[data-schedule-compare-date]").forEach(button => button.onclick = () => { selected = button.dataset.scheduleCompareDate; render(); });
     horizonButtons.forEach(button => button.setAttribute("aria-pressed", button.dataset.scheduleHorizon === horizon));
     targetValue.textContent = currency.format(target);
+    const fill = fillSchedule(data, target);
+    const fillStart = document.getElementById("schedule-fill-start");
+    const fillButton = document.getElementById("schedule-fill-button");
+    if (fillStart) fillStart.textContent = fill ? `Første tomme dag er ${fullDate.format(parseDate(fill.start))}.` : "Der er ingen tom dag i de næste 12 uger.";
+    if (fillButton) fillButton.disabled = !fill;
   }
   horizonButtons.forEach(button => button.onclick = () => { horizon = button.dataset.scheduleHorizon; render(); });
   targetInput.oninput = () => { target = Number(targetInput.value); render(); };
   targetInput.value = target;
+  document.getElementById("schedule-fill-button").onclick = () => {
+    const fill = fillSchedule(data, target);
+    const output = document.getElementById("schedule-fill-result");
+    if (!fill) { output.textContent = "Der er ingen tom dag at udfylde i perioden."; return; }
+    output.innerHTML = `<strong>Plan klar som forhåndsvisning</strong><span>${fullDate.format(parseDate(fill.start))}–${fullDate.format(parseDate(fill.end))}</span><span>${fill.days} dage · ${fill.shifts} vagter · ${decimal.format(fill.hours)} timer · ${currency.format(fill.cost)}</span><small>Planen er ikke skrevet til Planday.</small>`;
+  };
   render();
 }

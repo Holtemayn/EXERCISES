@@ -136,7 +136,7 @@ export function createStaffingReport(data) {
       usesForecast: forecastRows.length > 0,
       revenueSource: forecastRows.length ? actualRows.length ? "blandet faktisk omsætning og forecast" : "forecast" : actualRows.length ? "faktisk omsætning" : "ingen omsætning",
       desiredHours: desiredRows.length ? desiredHours : null,
-      staffingHoursGap: desiredRows.length ? hours - desiredHours : null,
+      staffingHoursGap: desiredRows.length ? desiredHours - hours : null,
       perHour: hasRevenue && hours ? revenue / hours : null,
       costPercent: hasRevenue && revenue ? cost / revenue * 100 : null
     };
@@ -379,7 +379,7 @@ export function createStaffingReport(data) {
       <div><span>Valgt periode</span><strong>${selectionPeriodLabel(true)}</strong></div>
       <div><span>Planlagte medarbejdertimer</span><strong>${decimal.format(value.hours)} timer</strong></div>
       <div><span>Ønskede medarbejdertimer</span><strong>${value.desiredHours === null ? "—" : `${decimal.format(value.desiredHours)} timer`}</strong></div>
-      <div><span>Afvigelse fra ønsket</span><strong>${value.staffingHoursGap === null ? "—" : `${value.staffingHoursGap >= 0 ? "+" : ""}${decimal.format(value.staffingHoursGap)} timer`}</strong></div>
+      <div><span>Afvigelse fra ønsket</span><strong class="${value.staffingHoursGap === null ? "" : value.staffingHoursGap >= 0 ? "staffing-positive" : "staffing-negative"}">${value.staffingHoursGap === null ? "—" : `${value.staffingHoursGap >= 0 ? "+" : "−"}${decimal.format(Math.abs(value.staffingHoursGap))} timer`}</strong><small>${value.staffingHoursGap === null ? "" : value.staffingHoursGap >= 0 ? "for få planlagte timer" : "for mange planlagte timer"}</small></div>
       <div><span>Omsætning pr. medarbejdertime</span><strong>${value.perHour === null ? "—" : currency.format(value.perHour)}</strong></div>
       <div><span>Planlagt lønandel</span><strong>${value.costPercent === null ? "—" : `${percent.format(value.costPercent)} %`}</strong></div>`;
   }
@@ -418,7 +418,7 @@ export function createStaffingReport(data) {
         <td>${whole.format(dates)}</td>
         <td>${revenuePerHour === null ? "—" : `${currency.format(revenuePerHour)}/time`}</td>
         <td>${laborCost === null ? "—" : `${percent.format(laborCost)} %`}</td>
-        <td class="${difference === null ? "" : difference < 0 ? "staffing-negative" : "staffing-positive"}">${difference === null ? "—" : `${difference >= 0 ? "+" : ""}${currency.format(difference)}`}</td>
+        <td class="${difference === null ? "" : difference < 0 ? "staffing-negative" : "staffing-positive"}">${difference === null ? "—" : `${difference >= 0 ? "+" : "−"}${currency.format(Math.abs(difference))}`}</td>
       </tr>`;
     }).join("");
     const periodLabel = viewMode === "month" ? monthLong.format(parseDate(`${month}-01`))
@@ -499,7 +499,7 @@ export function createStaffingReport(data) {
       const value = grouped.get(key) || [];
       value.push(plannedHeadcount(row) - needed); grouped.set(key, value);
     }
-    byId("staffing-heatmap-description").textContent = `Gennemsnitlig forskel mellem planlagt og nødvendigt antal medarbejdere for ${selectionPeriodLabel(true)}. Rød viser sandsynlig underbemanding; blå viser overskud.`;
+    byId("staffing-heatmap-description").textContent = `Gennemsnitlig forskel mellem nødvendigt og planlagt antal medarbejdere for ${selectionPeriodLabel(true)}. Grøn viser for få på arbejde (+); rød viser for mange (−).`;
     if (!grouped.size) {
       container.innerHTML = `<p class="staffing-empty">Ingen sammenlignelige intervaller matcher perioden.</p>`;
       return;
@@ -520,9 +520,10 @@ export function createStaffingReport(data) {
         const cell = document.createElement("span"); cell.className = "staffing-heatmap-cell";
         if (value !== undefined) {
           const opacity = 0.14 + Math.min(1, Math.abs(value) / maximum) * 0.72;
-          cell.style.background = value < 0 ? `rgba(205, 55, 48, ${opacity})` : `rgba(45, 125, 181, ${opacity})`;
-          cell.textContent = Math.abs(value) >= 0.45 ? `${value > 0 ? "+" : ""}${decimal.format(value)}` : "·";
-          cell.title = `${weekdayName} ${timeLabel(minute)}: ${value >= 0 ? "+" : ""}${decimal.format(value)} medarbejdere mod behov`;
+          const ownerGap = -value;
+          cell.style.background = ownerGap > 0 ? `rgba(42, 137, 72, ${opacity})` : `rgba(205, 55, 48, ${opacity})`;
+          cell.textContent = Math.abs(ownerGap) >= 0.45 ? `${ownerGap > 0 ? "+" : "−"}${decimal.format(Math.abs(ownerGap))}` : "·";
+          cell.title = `${weekdayName} ${timeLabel(minute)}: ${ownerGap > 0 ? "+" : "−"}${decimal.format(Math.abs(ownerGap))} (${ownerGap > 0 ? "for få" : "for mange"})`;
           cell.setAttribute("aria-label", cell.title);
         }
         grid.append(cell);

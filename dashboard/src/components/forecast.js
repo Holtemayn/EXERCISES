@@ -82,7 +82,7 @@ export function optimizeStaffingPlan(day, daypartRows = [], staffing = {}) {
     requiredHours: forecastHours,
     operationalHours: theoreticalHours,
     plandayHours,
-    plandayDifference: plandayHours - forecastHours,
+    plandayDifference: forecastHours - plandayHours,
     excessHours: best.totalHours - theoreticalHours
   };
 }
@@ -92,7 +92,7 @@ function signedHours(value) {
 }
 
 function differenceClass(value) {
-  return value < -0.05 ? "under" : value > 0.05 ? "over" : "balanced";
+  return value > 0.05 ? "under" : value < -0.05 ? "over" : "balanced";
 }
 
 function shiftSummary(plan) {
@@ -132,7 +132,7 @@ function renderStaffingPlan(data, days, selectedDate, onSelect) {
     <span>${shift.label}</span><strong>${shift.count}</strong><small>${shift.count === 1 ? "medarbejder" : "medarbejdere"} · ${shift.count * shift.hours} timer</small>
   </article>`).join("");
   const coverageRows = plan.blocks.map(block => `<tr>
-    <th>${block.label}</th><td>${block.required}</td><td>${block.planned}</td><td class="${block.planned === block.required ? "staffing-positive" : ""}">${block.planned - block.required >= 0 ? "+" : ""}${block.planned - block.required}</td>
+    <th>${block.label}</th><td>${block.required}</td><td>${block.planned}</td><td class="${block.required > block.planned ? "staffing-positive" : block.required < block.planned ? "staffing-negative" : ""}">${block.required - block.planned >= 0 ? "+" : "−"}${Math.abs(block.required - block.planned)}</td>
   </tr>`).join("");
   const weekGrids = staffingWeeks(plans).map(week => {
     const available = week.dates.filter(value => value.plan);
@@ -157,12 +157,12 @@ function renderStaffingPlan(data, days, selectedDate, onSelect) {
   }).join("");
   const legend = staffingShifts.map(shift => `<span><i class="shift-${shift.key.replaceAll("-", "")}"></i>${shift.label}</span>`).join("");
   byId("forecast-staffing-plan").innerHTML = `
-    <div class="forecast-staffing-heading"><div><span>Valgt dag</span><strong>${fullDate.format(parseDate(plan.date))}</strong></div><div><span>Forecastet behov</span><strong>${decimal.format(plan.requiredHours)} timer</strong><small>${currency.format(plan.target)} pr. medarbejdertime</small></div><div><span>Planlagt i Planday</span><strong>${decimal.format(plan.plandayHours)} timer</strong></div><div class="forecast-staffing-difference ${differenceClass(plan.plandayDifference)}"><span>Difference</span><strong>${signedHours(plan.plandayDifference)}</strong><small>Planday − behov</small></div></div>
+    <div class="forecast-staffing-heading"><div><span>Valgt dag</span><strong>${fullDate.format(parseDate(plan.date))}</strong></div><div><span>Forecastet behov</span><strong>${decimal.format(plan.requiredHours)} timer</strong><small>${currency.format(plan.target)} pr. medarbejdertime</small></div><div><span>Planlagt i Planday</span><strong>${decimal.format(plan.plandayHours)} timer</strong></div><div class="forecast-staffing-difference ${differenceClass(plan.plandayDifference)}"><span>Difference</span><strong>${signedHours(plan.plandayDifference)}</strong><small>Behov − Planday</small></div></div>
     <div class="forecast-shift-grid">${shiftCards}</div>
     <div class="forecast-roster-heading"><h4>Ugeplan</h4><div class="forecast-roster-legend" aria-label="Vagttyper">${legend}</div></div>
     <div class="forecast-roster-weeks">${weekGrids}</div>
     <div class="forecast-coverage-detail"><h4>Dækning på den valgte dag</h4><div class="staffing-table-wrap"><table class="staffing-pattern-table forecast-coverage-table"><thead><tr><th>Tidsrum</th><th>Behov</th><th>Planlagt</th><th>Buffer</th></tr></thead><tbody>${coverageRows}</tbody></table></div></div>
-    <p class="forecast-staffing-note">Forecastet behov = forventet dagsomsætning ÷ ${currency.format(plan.target)} pr. medarbejdertime. Difference = timer planlagt i Planday − forecastet behov; plus betyder flere planlagte timer, og minus betyder færre. Vagtforslaget bruger desuden dagpartsfordelingen og minimumsbemandingen. ${plan.usedFallback ? "Denne dag bruger en midlertidig standardfordeling, fordi dagpartsforecastet mangler. " : ""}Forslaget tager endnu ikke højde for medarbejdernes tilgængelighed, kompetencer, pauser eller individuelle arbejdstidsregler.</p>`;
+    <p class="forecast-staffing-note">Forecastet behov = forventet dagsomsætning ÷ ${currency.format(plan.target)} pr. medarbejdertime. Difference = behov minus timer planlagt i Planday; plus og grøn betyder for få planlagte timer, mens minus og rød betyder for mange. Vagtforslaget bruger desuden dagpartsfordelingen og minimumsbemandingen. ${plan.usedFallback ? "Denne dag bruger en midlertidig standardfordeling, fordi dagpartsforecastet mangler. " : ""}Forslaget tager endnu ikke højde for medarbejdernes tilgængelighed, kompetencer, pauser eller individuelle arbejdstidsregler.</p>`;
   byId("forecast-staffing-plan").querySelectorAll(".forecast-roster-day[data-date]").forEach(button => {
     button.onclick = () => onSelect(button.dataset.date);
   });
@@ -432,6 +432,74 @@ function renderHistory(data) {
   render();
 }
 
+function renderModelHistory(data) {
+  const days = data.history?.model_days || [];
+  const controls = byId("forecast-model-history-controls");
+  const summary = byId("forecast-model-history-summary");
+  const chart = byId("forecast-model-history-chart");
+  const detail = byId("forecast-model-history-detail");
+  if (!days.length) {
+    controls.replaceChildren(); summary.replaceChildren(); detail.replaceChildren();
+    chart.innerHTML = `<p class="staffing-empty">Modelhistorikken vises, når gemte forecasts fra modellerne har fået efterfølgende faktisk salg.</p>`;
+    return;
+  }
+  const models = [
+    {key: "xgb", label: "Hovedforecast-XGB", className: "xgb"},
+    {key: "summer_xgb", label: "Sommer-XGB", className: "summer-xgb"},
+    {key: "tft", label: "TFT-alternativ", className: "tft"},
+    {key: "actual", label: "Faktisk", className: "actual"},
+  ];
+  let period = "30";
+  let selectedDate = days.at(-1).date;
+  const visibleDays = () => period === "all" ? days : days.slice(-Number(period));
+  const metric = (input, key) => {
+    const pairs = input.filter(day => day[key] != null).map(day => [day.actual, day[key]]);
+    const absolute = pairs.map(([actual, forecast]) => Math.abs(forecast - actual));
+    const denominator = pairs.reduce((sum, [actual]) => sum + Math.abs(actual), 0);
+    return {observations: pairs.length, mae: pairs.length ? mean(absolute) : null, wape: denominator ? absolute.reduce((sum, value) => sum + value, 0) / denominator : null};
+  };
+  function render() {
+    const input = visibleDays();
+    controls.replaceChildren(...[["14", "14 dage"], ["30", "30 dage"], ["90", "90 dage"], ["all", "Alle"]].map(([value, label]) => {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = `period-choice${period === value ? " active" : ""}`; button.textContent = label;
+      button.setAttribute("aria-pressed", String(period === value));
+      button.onclick = () => { period = value; if (!visibleDays().some(day => day.date === selectedDate)) selectedDate = visibleDays().at(-1).date; render(); };
+      return button;
+    }));
+    summary.innerHTML = models.slice(0, 3).map(model => {
+      const value = metric(input, model.key);
+      return `<article class="forecast-stat ${model.className}"><span>${model.label}</span><strong>${value.mae == null ? "Afventer" : `${currency.format(value.mae)} MAE`}</strong><small>${value.wape == null ? "Ingen afsluttede sammenligninger" : `WAPE ${percent.format(value.wape)} · ${value.observations} dage`}</small></article>`;
+    }).join("") + `<article class="forecast-stat"><span>Valgt periode</span><strong>${integer.format(input.length)} dage</strong><small>1-dagsprognoser</small></article>`;
+    const stableValues = days.flatMap(day => models.map(model => day[model.key]).filter(value => value != null));
+    const maximum = Math.max(...stableValues, 1) * 1.12;
+    const width = Math.max(1040, input.length * 64), height = 430;
+    const margin = {top: 28, right: 18, bottom: 62, left: 68};
+    const plotWidth = width - margin.left - margin.right, plotHeight = height - margin.top - margin.bottom;
+    const groupWidth = plotWidth / input.length, barWidth = Math.min(16, Math.max(5, (groupWidth - 12) / 4));
+    const barsWidth = barWidth * 4 + 6, y = value => margin.top + plotHeight - value / maximum * plotHeight;
+    const grid = Array.from({length: 5}, (_, index) => {
+      const value = maximum * index / 4, position = y(value);
+      return `<line x1="${margin.left}" x2="${width - margin.right}" y1="${position}" y2="${position}" class="forecast-history-grid"/><text x="${margin.left - 10}" y="${position + 4}" text-anchor="end" class="forecast-history-axis">${integer.format(value / 1000)}k</text>`;
+    }).join("");
+    const groups = input.map((day, dayIndex) => {
+      const start = margin.left + dayIndex * groupWidth + (groupWidth - barsWidth) / 2;
+      const bars = models.map((model, modelIndex) => {
+        const value = day[model.key]; if (value == null) return "";
+        const x = start + modelIndex * (barWidth + 2), top = y(value);
+        return `<rect x="${x}" y="${top}" width="${barWidth}" height="${margin.top + plotHeight - top}" rx="2" class="forecast-history-bar ${model.className}"><title>${fullDate.format(parseDate(day.date))} · ${model.label}: ${currency.format(value)}</title></rect>`;
+      }).join("");
+      const center = margin.left + (dayIndex + 0.5) * groupWidth;
+      return `<g class="forecast-history-day${day.date === selectedDate ? " active" : ""}" data-model-history-date="${day.date}" role="button" tabindex="0"><rect x="${margin.left + dayIndex * groupWidth}" y="${margin.top}" width="${groupWidth}" height="${plotHeight}" class="forecast-history-selection"/>${bars}<text x="${center}" y="${height - 34}" text-anchor="middle" class="forecast-history-date">${dayMonth.format(parseDate(day.date))}</text></g>`;
+    }).join("");
+    chart.innerHTML = `<div class="forecast-history-scroll"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="De tre modellers historiske 1-dagsprognoser sammenlignet med faktisk omsætning">${grid}${groups}</svg></div>`;
+    chart.querySelectorAll("[data-model-history-date]").forEach(group => group.onclick = () => { selectedDate = group.dataset.modelHistoryDate; render(); });
+    const selected = input.find(day => day.date === selectedDate) || input.at(-1);
+    detail.innerHTML = `<div class="forecast-history-detail-heading"><div><span>Valgt salgsdag</span><h4>${fullDate.format(parseDate(selected.date))}</h4></div></div><div class="forecast-history-detail-grid">${models.map(model => `<div><span>${model.label}</span><strong>${selected[model.key] == null ? "—" : currency.format(selected[model.key])}</strong><small>${model.key === "actual" || selected[model.key] == null ? "" : `Afvigelse ${signedCurrency(selected[model.key] - selected.actual)}`}</small></div>`).join("")}</div>`;
+  }
+  render();
+}
+
 function renderForecastComparison(days) {
   const container = byId("forecast-comparison-chart");
   const series = [
@@ -595,4 +663,5 @@ export function createForecastCalendar(data) {
   renderForecastComparison(days);
   renderDetail();
   renderHistory(data);
+  renderModelHistory(data);
 }

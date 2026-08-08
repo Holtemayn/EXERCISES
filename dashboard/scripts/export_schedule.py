@@ -37,7 +37,9 @@ def percentile(values, quantile):
 forecast = json.loads(FORECAST_PATH.read_text(encoding="utf-8"))
 forecast_days = forecast.get("days", [])[:14]
 start_date = date.fromisoformat(forecast_days[0]["date"])
-end_date = start_date + timedelta(days=83)
+# Keep enough data for both the visible 12-week plan and a new 12-week plan
+# beginning at the first day without any scheduled hours.
+end_date = start_date + timedelta(days=167)
 
 with duckdb.connect(str(DB_PATH), read_only=True) as connection:
     target_row = connection.execute("""
@@ -201,7 +203,7 @@ naive_2026_evaluation = {
 
 
 long_days = []
-for offset in range(84):
+for offset in range(168):
     value = start_date + timedelta(days=offset)
     key = value.isoformat()
     source = forecast_by_date.get(key)
@@ -229,9 +231,10 @@ payload = {
     "training_through": forecast.get("training_through"),
     "target": target,
     "average_hourly_cost": round(average_hourly_cost, 2),
-    "min_shift_hours": 4,
+    "shift_lengths": [6, 8],
+    "min_shift_hours": 6,
     "max_shift_hours": 8,
-    "minimum_staff": 1,
+    "minimum_staff": 2,
     "max_overstaff_ratio": 0.20,
     "overstaff_penalty": 1.25,
     "opening_hour": 8,

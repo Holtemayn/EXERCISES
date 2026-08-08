@@ -189,6 +189,47 @@ export function createReport(raw, initialMode, options = {}) {
     return result;
   }
 
+  function remapPrimary(value, comparisonYear) {
+    if (value === null) return null;
+    if (mode === "daily") return comparisonYear === "all" ? value.slice(-2) : `${comparisonYear}${value.slice(4)}`;
+    if (mode === "months") return comparisonYear === "all" ? value.slice(-2) : `${comparisonYear}${value.slice(4)}`;
+    return value;
+  }
+
+  function comparisonAggregates() {
+    if (year === "all" || mode === "years" || mode === "events") return null;
+    const selectedYear = Number(year);
+    const previousYear = String(selectedYear - 1);
+    const years = availableYears().filter(value => value !== "all");
+    const savedYear = year, savedPrimary = primary;
+    const run = comparisonYear => {
+      year = comparisonYear;
+      primary = remapPrimary(savedPrimary, comparisonYear);
+      return aggregate();
+    };
+    try {
+      const last = years.includes(previousYear) ? run(previousYear) : null;
+      const all = run("all");
+      return {last, all, allDivisor: Math.max(1, years.length), previousYear};
+    } finally {
+      year = savedYear;
+      primary = savedPrimary;
+    }
+  }
+
+  function withComparisons(rows, comparisons, mapName, primarySeries = false) {
+    if (!comparisons) return rows;
+    return rows.map(row => {
+      const lastKey = primarySeries ? remapPrimary(row.key, comparisons.previousYear) : row.key;
+      const allKey = primarySeries ? remapPrimary(row.key, "all") : row.key;
+      return {
+        ...row,
+        lastYear: comparisons.last?.[mapName].get(lastKey)?.revenue,
+        allYears: comparisons.all[mapName].get(allKey)?.revenue / comparisons.allDivisor,
+      };
+    });
+  }
+
   function weatherPartForHour(hour) {
     if (hour < 9) return "other";
     if (hour < 11) return "morning";
@@ -241,6 +282,8 @@ export function createReport(raw, initialMode, options = {}) {
       grid: read("--theme-foreground-faintest", "currentColor"),
       primary: read("--theme-foreground-focus", "currentColor"),
       selected: read("--cc-selected", "gold"),
+      lastYear: "#e98224",
+      allYears: "#e765a7",
       weatherSun: read("--cc-weather-sun", "currentColor"),
       weatherRain: read("--cc-weather-rain", "currentColor")
     };
@@ -262,9 +305,11 @@ export function createReport(raw, initialMode, options = {}) {
     };
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
-    const max = Math.max(options.maximum || 0, ...rows.map(row => Math.max(0, row.revenue)), 1);
+    const max = Math.max(options.maximum || 0, ...rows.flatMap(row => [row.revenue, row.lastYear, row.allYears].filter(Number.isFinite).map(value => Math.max(0, value))), 1);
     const step = innerWidth / Math.max(rows.length, 1);
-    const barWidth = Math.max(2.5, step * 0.68);
+    const hasComparisons = rows.some(row => Number.isFinite(row.lastYear) || Number.isFinite(row.allYears));
+    const groupWidth = step * 0.78;
+    const barWidth = Math.max(2.5, hasComparisons ? Math.min(18, (groupWidth - 4) / 3) : step * 0.68);
     const colors = palette();
     const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": options.aria});
     for (let tick = 0; tick <= 4; tick += 1) {
@@ -274,7 +319,8 @@ export function createReport(raw, initialMode, options = {}) {
       appendText(svg, `${Math.round(value / 1000)}k`, margin.left - 7, y + 4, {"text-anchor": "end", fill: colors.muted, class: "axis-label"});
     }
     rows.forEach((row, index) => {
-      const x = margin.left + index * step + (step - barWidth) / 2;
+      const center = margin.left + (index + 0.5) * step;
+      const x = hasComparisons ? center - (barWidth * 1.5 + 2) : center - barWidth / 2;
       const barHeight = innerHeight * Math.max(0, row.revenue) / max;
       const y = margin.top + innerHeight - barHeight;
       const selected = row.key === options.selected;
@@ -288,12 +334,20 @@ export function createReport(raw, initialMode, options = {}) {
       rect.append(svgElement("title"));
       rect.firstChild.textContent = `${currency.format(row.revenue)} · ${number.format(row.units)} enheder`;
       group.append(rect);
+      if (hasComparisons) {
+        [[row.lastYear, colors.lastYear, "Sidste år"], [row.allYears, colors.allYears, "Gns. alle år"]].forEach(([value, fill, label], comparisonIndex) => {
+          if (!Number.isFinite(value)) return;
+          const comparisonHeight = innerHeight * Math.max(0, value) / max;
+          const comparison = svgElement("rect", {x: x + (comparisonIndex + 1) * (barWidth + 2), y: margin.top + innerHeight - comparisonHeight, width: barWidth, height: Math.max(1, comparisonHeight), rx: 3, fill});
+          const title = svgElement("title"); title.textContent = `${label}: ${currency.format(value)}`; comparison.append(title); group.append(comparison);
+        });
+      }
       if (row.selectable) activate(group, () => options.onSelect(selected ? null : row.key));
       svg.append(group);
       if (index % options.labelEvery(width) === 0 || index === rows.length - 1) {
-        appendText(svg, row.label, x + barWidth / 2, height - (hasSubLabels ? 34 : 19), {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
+        appendText(svg, row.label, center, height - (hasSubLabels ? 34 : 19), {"text-anchor": "middle", fill: colors.muted, class: "axis-label"});
         if (row.subLabel) {
-          appendText(svg, row.subLabel, x + barWidth / 2, height - 19, {"text-anchor": "middle", fill: colors.muted, class: "axis-label daypart-range-label"});
+          appendText(svg, row.subLabel, center, height - 19, {"text-anchor": "middle", fill: colors.muted, class: "axis-label daypart-range-label"});
         }
       }
     });
@@ -305,10 +359,11 @@ export function createReport(raw, initialMode, options = {}) {
     const width = widthOf(container);
     const labelWidth = Math.min(155, Math.max(98, width * 0.34));
     const margin = {top: 7, right: 76, bottom: 7, left: labelWidth};
-    const rowHeight = 34;
+    const hasComparisons = rows.some(row => Number.isFinite(row.lastYear) || Number.isFinite(row.allYears));
+    const rowHeight = hasComparisons ? 46 : 34;
     const height = Math.max(116, rows.length * rowHeight + margin.top + margin.bottom);
     const innerWidth = width - margin.left - margin.right;
-    const max = Math.max(...rows.map(row => Math.max(0, row.revenue)), 1);
+    const max = Math.max(...rows.flatMap(row => [row.revenue, row.lastYear, row.allYears].filter(Number.isFinite).map(value => Math.max(0, value))), 1);
     const colors = palette();
     const svg = svgElement("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": options.aria});
     rows.forEach((row, index) => {
@@ -316,10 +371,10 @@ export function createReport(raw, initialMode, options = {}) {
       const barWidth = innerWidth * Math.max(0, row.revenue) / max;
       const selected = row.key === options.selected;
       const label = row.label.length > (width < 480 ? 19 : 27) ? `${row.label.slice(0, width < 480 ? 18 : 26)}…` : row.label;
-      appendText(svg, label, margin.left - 9, y + 21, {"text-anchor": "end", fill: colors.foreground, class: "category-label"});
+      appendText(svg, label, margin.left - 9, y + (hasComparisons ? 25 : 21), {"text-anchor": "end", fill: colors.foreground, class: "category-label"});
       const group = svgElement("g", {role: "button", tabindex: "0", "aria-pressed": String(selected), "aria-label": `${row.label}: ${currency.format(row.revenue)}${selected ? ". Valgt" : ""}`});
       const rect = svgElement("rect", {
-        x: margin.left, y: y + 5, width: Math.max(1, barWidth), height: 22, rx: 3,
+        x: margin.left, y: y + 4, width: Math.max(1, barWidth), height: hasComparisons ? 10 : 22, rx: 3,
         fill: selected ? colors.selected : colors.primary,
         stroke: selected ? colors.foreground : "none", "stroke-width": selected ? 2.5 : 0,
         class: "selectable-bar"
@@ -328,9 +383,17 @@ export function createReport(raw, initialMode, options = {}) {
       title.textContent = `${row.label} · ${currency.format(row.revenue)} · ${number.format(row.units)} enheder`;
       rect.append(title);
       group.append(rect);
+      if (hasComparisons) {
+        [[row.lastYear, colors.lastYear, "Sidste år"], [row.allYears, colors.allYears, "Gns. alle år"]].forEach(([value, fill, label], comparisonIndex) => {
+          if (!Number.isFinite(value)) return;
+          const width = innerWidth * Math.max(0, value) / max;
+          const comparison = svgElement("rect", {x: margin.left, y: y + 17 + comparisonIndex * 12, width: Math.max(1, width), height: 9, rx: 3, fill});
+          const title = svgElement("title"); title.textContent = `${row.label} · ${label}: ${currency.format(value)}`; comparison.append(title); group.append(comparison);
+        });
+      }
       activate(group, () => options.onSelect(selected ? null : row.key));
       svg.append(group);
-      appendText(svg, currency.format(row.revenue), margin.left + barWidth + 7, y + 21, {fill: colors.muted, class: "value-label"});
+      appendText(svg, currency.format(row.revenue), margin.left + barWidth + 7, y + (hasComparisons ? 13 : 21), {fill: colors.muted, class: "value-label"});
     });
     if (!rows.length) {
       appendText(svg, "Ingen salg matcher valget", 8, 38, {fill: colors.muted, class: "category-label"});
@@ -723,9 +786,12 @@ export function createReport(raw, initialMode, options = {}) {
   function render() {
     renderControls();
     const aggregated = aggregate();
+    const comparisons = comparisonAggregates();
+    const comparisonLegend = byId("sales-comparison-legend");
+    if (comparisonLegend) comparisonLegend.hidden = !comparisons;
     const reference = aggregateReference();
     renderHeader(aggregated);
-    const mainRows = primaryRows(aggregated.primary);
+    const mainRows = withComparisons(primaryRows(aggregated.primary), comparisons, "primary", true);
     const referenceRows = primaryRows(reference.primary);
     const stableMaximum = Math.max(...referenceRows.map(row => Math.max(0, row.revenue)), 1);
     const currentMaximum = Math.max(...mainRows.map(row => Math.max(0, row.revenue)), 0);
@@ -756,11 +822,11 @@ export function createReport(raw, initialMode, options = {}) {
       }
     }
     renderSummary(aggregated.summary);
-    horizontalChart(byId("group-chart"), topRows(aggregated.groups, "group", 8), {
+    horizontalChart(byId("group-chart"), withComparisons(topRows(aggregated.groups, "group", 8), comparisons, "groups"), {
       selected: selectedGroup, aria: "Produktgrupper efter omsætning",
       onSelect: value => { selectedGroup = value; render(); }
     });
-    horizontalChart(byId("product-chart"), topRows(aggregated.products, "product", 10), {
+    horizontalChart(byId("product-chart"), withComparisons(topRows(aggregated.products, "product", 10), comparisons, "products"), {
       selected: selectedProduct, aria: "Særlige produkter efter omsætning",
       onSelect: value => { selectedProduct = value; render(); }
     });
@@ -768,7 +834,7 @@ export function createReport(raw, initialMode, options = {}) {
       key: hour, label: String(hour).padStart(2, "0"), selectable: (aggregated.hours.get(hour)?.revenue || 0) !== 0,
       ...(aggregated.hours.get(hour) || {revenue: 0, units: 0})
     }));
-    verticalChart(byId("hour-chart"), hourRows, {
+    verticalChart(byId("hour-chart"), withComparisons(hourRows, comparisons, "hours"), {
       selected: selectedTime?.type === "hour" ? selectedTime.value : null,
       aria: "Omsætning pr. klokkeslæt", axis: "Klokkeslæt", labelEvery: width => width < 520 ? 3 : 2,
       onSelect: value => { selectedTime = value === null ? null : {type: "hour", value}; render(); }
@@ -779,7 +845,7 @@ export function createReport(raw, initialMode, options = {}) {
       selectable: (aggregated.parts.get(part.key)?.revenue || 0) !== 0,
       ...(aggregated.parts.get(part.key) || {revenue: 0, units: 0})
     }));
-    verticalChart(byId("daypart-chart"), partRows, {
+    verticalChart(byId("daypart-chart"), withComparisons(partRows, comparisons, "parts"), {
       selected: selectedTime?.type === "part" ? selectedTime.value : null,
       aria: "Omsætning fordelt på dagens dele", axis: "Del af dagen", labelEvery: () => 1,
       onSelect: value => { selectedTime = value === null ? null : {type: "part", value}; render(); }

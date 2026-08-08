@@ -29,6 +29,7 @@ toc: false
     <div><h3 id="primary-title">Omsætning pr. måned</h3><p id="primary-description">Alle årets måneder. Vælg en søjle for at filtrere resten af rapporten.</p></div>
     <div id="period-total" class="metric-inline"></div>
   </div>
+  <div id="sales-comparison-legend" class="sales-comparison-legend"><span><i class="current"></i>Valgt år</span><span><i class="last-year"></i>Sidste år</span><span><i class="all-years"></i>Gns. alle år</span></div>
   <div id="primary-chart" class="chart"></div>
   <div id="primary-focus" class="primary-focus" hidden>
     <div class="primary-focus-heading"><strong>Forstørret sammenligning</strong><span>Skalaen er tilpasset de aktuelle værdier. Hovedgrafen beholder sin faste y-akse.</span></div>

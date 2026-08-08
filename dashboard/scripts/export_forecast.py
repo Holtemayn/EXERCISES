@@ -80,6 +80,8 @@ else:
     payload["history"] = {
         "days": [], "metrics": {}, "stored_forecasts": 0,
         "horizons": [1, 3, 10],
+        "model_days": [], "model_metrics": {},
+        "models": ["xgb", "summer_xgb", "tft"],
     }
     payload["staffing"] = {
         "target": 800.0,
