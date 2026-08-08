@@ -20,7 +20,7 @@ toc: false
 
 <section aria-labelledby="forecast-calendar-title">
   <div class="section-heading forecast-section-heading">
-    <div><h3 id="forecast-calendar-title">Forventet dagsomsætning</h3><p>Hovedforecast-XGB vises sammen med Sommer-XGB i sommersæsonen og TFT-alternativet. Vælg en dag for detaljer.</p></div>
+    <div><h3 id="forecast-calendar-title">Forventet dagsomsætning</h3><p>Hovedforecast-XGB vises sammen med Sommer-XGB i sommersæsonen og TFT-alternativet. Et 95 %-interval vises, når mindst 19 afsluttede historiske forecastfejl er tilgængelige. Vælg en dag for detaljer.</p></div>
     <div class="forecast-legend" aria-label="Modeller"><span><i class="xgb"></i>Hovedforecast-XGB</span><span><i class="summer-xgb"></i>Sommer-XGB</span><span><i class="tft"></i>TFT-alternativ</span></div>
   </div>
   <div id="forecast-calendar" class="forecast-calendar"></div>

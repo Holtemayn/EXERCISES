@@ -114,7 +114,9 @@ def _store_forecasts(
     for key in ("xgb", "summer_xgb", "tft"):
         batch_id = f"{stamp}-{model_id}-{key}"
         values = [(
-            batch_id, day["date"], day[key], None, None,
+            batch_id, day["date"], day[key],
+            ((day.get("prediction_intervals") or {}).get(key) or {}).get("lower"),
+            ((day.get("prediction_intervals") or {}).get(key) or {}).get("upper"),
             f"{model_id}:{key}", created_at, day["horizon"],
             json.dumps((day.get("explanations") or {}).get(key)),
         ) for day in payload["days"] if day.get(key) is not None]

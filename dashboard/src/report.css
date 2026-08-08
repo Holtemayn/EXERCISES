@@ -167,6 +167,7 @@ g[role="button"]:focus rect { stroke: var(--theme-foreground); stroke-width: 2.5
 .forecast-event-badge { justify-self: start; padding: 0.12rem 0.35rem; background: var(--cc-selected); border-radius: 1rem; font-size: 0.7rem; font-weight: 600; }
 .forecast-model-row { display: flex; justify-content: space-between; gap: 0.35rem; align-items: baseline; font-size: 0.72rem; }
 .forecast-model-row strong { font-size: 0.78rem; white-space: nowrap; }
+.forecast-interval-label { color: var(--muted); display: block; font-size: 0.66rem; line-height: 1.25; margin: 0.1rem 0 0.25rem; }
 .forecast-mini-bar { height: 0.24rem; background: var(--theme-foreground-faintest); border-radius: 1rem; overflow: hidden; }
 .forecast-mini-bar i { display: block; height: 100%; border-radius: inherit; }
 .forecast-weather { margin-top: auto; padding-top: 0.3rem; color: var(--theme-foreground-muted); font-size: 0.68rem; line-height: 1.3; }

@@ -191,6 +191,12 @@ function spreadLabel(day) {
   return `${currency.format(absolute)} · ${percent.format(midpoint ? absolute / midpoint : 0)}`;
 }
 
+function intervalLabel(day, model) {
+  const interval = day.prediction_intervals?.[model];
+  if (!interval) return "95 %-interval afventer historik";
+  return `95 %-interval ${currency.format(interval.lower)}–${currency.format(interval.upper)} · ${integer.format(interval.observations)} afsluttede fejl`;
+}
+
 function renderXgbExplanation(title, explanation) {
   if (!explanation?.available) {
     return `<article class="forecast-explanation xgb"><h4>${escapeHtml(title)} · TreeSHAP</h4><p>Forklaring afventer næste forecastkørsel.</p></article>`;
@@ -566,6 +572,10 @@ export function createForecastCalendar(data) {
     const summerTotal = summerDays.reduce((total, day) => total + day.summer_xgb, 0);
     const tftTotal = days.reduce((total, day) => total + day.tft, 0);
     const spread = mean(days.map(day => Math.max(...modelValues(day)) - Math.min(...modelValues(day))));
+    const intervalDays = days.filter(day => day.prediction_intervals?.xgb);
+    const calibrationCounts = Object.values(data.prediction_interval_method?.calibration?.xgb || {})
+      .map(value => value.observations || 0);
+    const calibrationCount = calibrationCounts.length ? Math.max(...calibrationCounts) : 0;
     const xgb = {
       ...data.models.xgb, label: "Hovedforecast-XGB", role: "Hovedforecast",
       average_mae: data.models.xgb.average_mae ?? 5227.1784,
@@ -589,7 +599,8 @@ export function createForecastCalendar(data) {
       <article class="forecast-stat xgb"><span>${xgb.label}</span><strong>${currency.format(xgbTotal)}</strong><small>${xgb.role} · gns. CV-MAE ${currency.format(xgb.average_mae)} · ${xgb.average_evaluation}</small></article>
       <article class="forecast-stat summer-xgb"><span>${summer.label}</span><strong>${summerDays.length ? currency.format(summerTotal) : hasSummerForecast ? "Uden for sæson" : "Afventer næste kørsel"}</strong><small>${summer.role} · ${summerDays.length}/${days.length} dage · gns. CV-MAE ${currency.format(summer.average_mae)} · ${summer.average_evaluation}</small></article>
       <article class="forecast-stat tft"><span>${tft.label}</span><strong>${currency.format(tftTotal)}</strong><small>${tft.role} · gns. CV-MAE ${currency.format(tft.average_mae)} · ${tft.average_evaluation}</small></article>
-      <article class="forecast-stat"><span>Gns. modelspænd pr. dag</span><strong>${currency.format(spread)}</strong><small>Afstand mellem laveste og højeste punktprognose</small></article>`;
+      <article class="forecast-stat"><span>Gns. modelspænd pr. dag</span><strong>${currency.format(spread)}</strong><small>Afstand mellem laveste og højeste punktprognose</small></article>
+      <article class="forecast-stat"><span>95 %-interval</span><strong>${intervalDays.length ? `${intervalDays.length}/${days.length} dage` : "Opbygger historik"}</strong><small>${intervalDays.length ? "Beregnet af afsluttede, historiske forecastfejl" : `${integer.format(calibrationCount)} af mindst 19 afsluttede fejl`}</small></article>`;
   }
 
   function renderCalendar() {
@@ -615,11 +626,12 @@ export function createForecastCalendar(data) {
       button.type = "button";
       button.className = `forecast-day${selectedDate === day.date ? " active" : ""}${events.length ? " event" : ""}`;
       button.setAttribute("aria-pressed", String(selectedDate === day.date));
-      button.setAttribute("aria-label", `${fullDate.format(date)}. Hovedforecast-XGB ${currency.format(day.xgb)}. Sommer-XGB ${day.summer_xgb == null ? "uden for sæson" : currency.format(day.summer_xgb)}. TFT-alternativ ${currency.format(day.tft)}.`);
+      button.setAttribute("aria-label", `${fullDate.format(date)}. Hovedforecast-XGB ${currency.format(day.xgb)}. ${intervalLabel(day, "xgb")}. Sommer-XGB ${day.summer_xgb == null ? "uden for sæson" : currency.format(day.summer_xgb)}. TFT-alternativ ${currency.format(day.tft)}.`);
       button.innerHTML = `
         <span class="forecast-day-heading"><span><b>${date.getDate()}</b><small>${shortDay.format(date)}</small></span><em>+${day.horizon}</em></span>
         ${events.length ? `<span class="forecast-event-badge" title="${escapeHtml(events.join(" · "))}">Event</span>` : ""}
         <span class="forecast-model-row"><span>Hoved-XGB</span><strong>${currency.format(day.xgb)}</strong></span>
+        <small class="forecast-interval-label">${intervalLabel(day, "xgb")}</small>
         <span class="forecast-mini-bar"><i class="xgb" style="width:${day.xgb / maxValue * 100}%"></i></span>
         <span class="forecast-model-row"><span>Sommer-XGB</span><strong>${day.summer_xgb == null ? "—" : currency.format(day.summer_xgb)}</strong></span>
         <span class="forecast-mini-bar"><i class="summer-xgb" style="width:${day.summer_xgb == null ? 0 : day.summer_xgb / maxValue * 100}%"></i></span>
@@ -645,9 +657,9 @@ export function createForecastCalendar(data) {
     byId("forecast-detail").innerHTML = `
       <div class="forecast-detail-heading"><div><span>Valgt dag</span><h3>${fullDate.format(parseDate(day.date))}</h3></div><strong>Dag +${day.horizon}</strong></div>
       <div class="forecast-detail-grid">
-        <div><span>Hovedforecast-XGB</span><strong>${currency.format(day.xgb)}</strong><small>Helårs-hovedforecast</small></div>
-        <div><span>Sommer-XGB</span><strong>${day.summer_xgb == null ? hasSummerForecast ? "Uden for sæson" : "Afventer næste kørsel" : currency.format(day.summer_xgb)}</strong><small>15. april–15. september</small></div>
-        <div><span>TFT-alternativ</span><strong>${currency.format(day.tft)}</strong><small>Neuralt alternativ</small></div>
+        <div><span>Hovedforecast-XGB</span><strong>${currency.format(day.xgb)}</strong><small>${intervalLabel(day, "xgb")}</small></div>
+        <div><span>Sommer-XGB</span><strong>${day.summer_xgb == null ? hasSummerForecast ? "Uden for sæson" : "Afventer næste kørsel" : currency.format(day.summer_xgb)}</strong><small>${day.summer_xgb == null ? "15. april–15. september" : intervalLabel(day, "summer_xgb")}</small></div>
+        <div><span>TFT-alternativ</span><strong>${currency.format(day.tft)}</strong><small>${intervalLabel(day, "tft")}</small></div>
         <div><span>Modelspænd</span><strong>${spreadLabel(day)}</strong><small>${higher.label} ligger højest</small></div>
       </div>
       <div class="forecast-explanations">

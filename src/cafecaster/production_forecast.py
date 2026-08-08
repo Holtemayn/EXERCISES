@@ -9,6 +9,8 @@ from typing import Any, Callable
 
 import numpy as np
 
+from .conformal import calibration_for_forecast, prediction_interval
+
 from .forecasting import DailyDemand, TrainingWindowModel, XGBDemandModel, load_daily_demand
 from .summer_forecast import is_summer_date
 
@@ -349,6 +351,7 @@ def build_forecast_payload(
     if summer_xgb_values is not None and len(summer_xgb_values) != len(future):
         raise ValueError("Sommer-XGBoost returnerede et forkert antal forecastdage")
     origin = future[0].demand_date
+    calibration = calibration_for_forecast(connection, before_date=origin)
     event_metadata = _event_metadata(connection, [row.demand_date for row in future])
     weather_run = connection.execute(
         "SELECT MAX(forecast_run_at) FROM weather_forecast_daily"
@@ -368,9 +371,26 @@ def build_forecast_payload(
             if summer_xgb_values is not None and is_summer_date(row.demand_date)
             else None
         )
+        horizon = (row.demand_date - origin).days + 1
+        intervals = {
+            "xgb": prediction_interval(
+                float(xgb_value), model="xgb", horizon=horizon,
+                calibration=calibration,
+            ),
+            "summer_xgb": (
+                prediction_interval(
+                    summer_value, model="summer_xgb", horizon=horizon,
+                    calibration=calibration,
+                ) if summer_value is not None else None
+            ),
+            "tft": prediction_interval(
+                float(tft_value), model="tft", horizon=horizon,
+                calibration=calibration,
+            ),
+        }
         days.append({
             "date": row.demand_date.isoformat(),
-            "horizon": (row.demand_date - origin).days + 1,
+            "horizon": horizon,
             "xgb": round(float(xgb_value), 2),
             "summer_xgb": round(summer_value, 2) if summer_value is not None else None,
             "tft": round(float(tft_value), 2),
@@ -391,6 +411,7 @@ def build_forecast_payload(
                 ),
                 "tft": tft_explanations[index] if index < len(tft_explanations) else None,
             },
+            "prediction_intervals": intervals,
         })
     return {
         "signature": forecast_signature(connection, model_metadata["model_id"]),
@@ -403,6 +424,12 @@ def build_forecast_payload(
         "forecast_through": future[-1].demand_date.isoformat(),
         "training_window_days": TRAINING_WINDOW_DAYS,
         "weather_source": "Open-Meteo forecast",
+        "prediction_interval_method": {
+            "name": "Rolling split conformal",
+            "target_coverage": 0.95,
+            "minimum_completed_errors": 19,
+            "calibration": calibration,
+        },
         "models": {
             "xgb": {**model_metadata.get("xgb", {}), **MODEL_EVALUATION["xgb"]},
             "summer_xgb": {
