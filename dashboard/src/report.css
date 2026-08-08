@@ -326,6 +326,34 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
 .schedule-fill-panel button:disabled { opacity: 0.45; cursor: default; }
 .schedule-fill-result { grid-column: 1 / -1; display: grid; gap: 0.2rem; color: var(--theme-foreground-muted); font-size: 0.82rem; }
 .schedule-fill-result strong { color: var(--theme-foreground); }
+.fill-schedule-controls { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.25rem; padding: 1rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.5rem; background: var(--theme-background-alt); }
+.fill-schedule-controls label { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; min-width: min(28rem, 100%); color: var(--theme-foreground-muted); font-size: 0.78rem; }
+.fill-schedule-controls label strong { color: var(--theme-foreground); }
+.fill-schedule-controls input { grid-column: 1 / -1; width: 100%; }
+.fill-schedule-controls p { max-width: 42rem; color: var(--theme-foreground-muted); font-size: 0.8rem; line-height: 1.45; }
+.fill-schedule-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 2rem; }
+.fill-schedule-summary article { display: grid; gap: 0.2rem; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; }
+.fill-schedule-summary span, .fill-schedule-summary small { color: var(--theme-foreground-muted); font-size: 0.72rem; }
+.fill-schedule-summary strong { font-size: 1rem; }
+.fill-schedule-weeks { display: grid; gap: 2rem; }
+.fill-schedule-week { min-width: 0; }
+.fill-schedule-week-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
+.fill-schedule-week-heading h3, .fill-schedule-week-heading span { margin: 0; }
+.fill-schedule-week-heading span { color: var(--theme-foreground-muted); font-size: 0.72rem; }
+.fill-schedule-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; }
+.fill-schedule-weekday { padding: 0 0.3rem; color: var(--theme-foreground-muted); font-size: 0.68rem; text-transform: uppercase; }
+.fill-schedule-day { min-width: 0; padding: 0.7rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; background: var(--theme-background); }
+.fill-schedule-day.empty { min-height: 1px; border-style: dashed; opacity: 0.35; }
+.fill-schedule-day-heading { display: flex; align-items: start; justify-content: space-between; gap: 0.35rem; padding-bottom: 0.5rem; border-bottom: solid 1px var(--theme-foreground-faintest); }
+.fill-schedule-day-heading > div { display: grid; gap: 0.1rem; min-width: 0; }
+.fill-schedule-day-heading strong { font-size: 0.8rem; }
+.fill-schedule-day-heading small, .fill-schedule-day-heading span { color: var(--theme-foreground-muted); font-size: 0.65rem; }
+.fill-schedule-day-summary { display: grid; gap: 0.15rem; padding: 0.5rem 0; color: var(--theme-foreground-muted); font-size: 0.68rem; }
+.fill-schedule-day-summary span { display: flex; justify-content: space-between; gap: 0.4rem; }
+.fill-schedule-day-summary b { color: var(--theme-foreground); }
+.fill-schedule-shifts { display: grid; gap: 0.25rem; }
+.fill-schedule-shifts > span { display: grid; grid-template-columns: auto 1fr auto; gap: 0.25rem; align-items: baseline; padding: 0.3rem 0.4rem; border-radius: 0.25rem; background: light-dark(oklch(0.93 0.04 145), oklch(0.30 0.05 145)); font-size: 0.67rem; }
+.fill-schedule-shifts small { color: var(--theme-foreground-muted); }
 .schedule-naive-evaluation { display: grid; gap: 0.2rem; width: fit-content; min-width: min(100%, 18rem); margin: 0.8rem 0; padding: 0.85rem; border: solid 1px var(--theme-foreground-faintest); border-radius: 0.4rem; }
 .schedule-naive-evaluation span, .schedule-naive-evaluation small { color: var(--theme-foreground-muted); font-size: 0.78rem; }
 .schedule-naive-evaluation strong { font-size: 1.35rem; }
@@ -398,6 +426,10 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
   .schedule-calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .schedule-fill-panel { grid-template-columns: 1fr; }
   .schedule-fill-result { grid-column: auto; }
+  .fill-schedule-controls { align-items: stretch; flex-direction: column; }
+  .fill-schedule-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fill-schedule-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fill-schedule-weekday, .fill-schedule-day.empty { display: none; }
   .schedule-weekday, .schedule-day.empty { display: none; }
   .schedule-detail-heading { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .schedule-comparison-title { align-items: start; flex-direction: column; }
@@ -424,6 +456,7 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
   .forecast-week-grid { grid-template-columns: 1fr; }
   .schedule-calendar, .schedule-detail-heading, .schedule-horizon { grid-template-columns: 1fr; }
   .schedule-rule-grid > div { grid-template-columns: 1fr; gap: 0.2rem; }
+  .fill-schedule-summary, .fill-schedule-week-grid { grid-template-columns: 1fr; }
   .schedule-horizon button:first-child { border-radius: 0.4rem 0.4rem 0 0; }
   .schedule-horizon button:last-child { border-radius: 0 0 0.4rem 0.4rem; }
 }

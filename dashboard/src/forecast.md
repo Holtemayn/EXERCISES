@@ -9,6 +9,7 @@ toc: false
   <a class="active" href="/forecast">Forecast</a>
   <a href="/staffing">Bemanding</a>
   <a href="/schedule">Vagtplan</a>
+  <a href="/udfyld-vagtplan">Udfyld vagtplan</a>
 </nav>
 
 <div class="dashboard-heading">

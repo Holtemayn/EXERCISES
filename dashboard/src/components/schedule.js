@@ -266,7 +266,7 @@ export function createSchedule(data) {
     const fill = fillSchedule(data, target);
     const output = document.getElementById("schedule-fill-result");
     if (!fill) { output.textContent = "Der er ingen tom dag at udfylde i perioden."; return; }
-    output.innerHTML = `<strong>Plan klar som forhåndsvisning</strong><span>${fullDate.format(parseDate(fill.start))}–${fullDate.format(parseDate(fill.end))}</span><span>${fill.days} dage · ${fill.shifts} vagter · ${decimal.format(fill.hours)} timer · ${currency.format(fill.cost)}</span><small>Planen er ikke skrevet til Planday.</small>`;
+    window.location.href = `/udfyld-vagtplan?target=${target}`;
   };
   render();
 }

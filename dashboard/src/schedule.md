@@ -9,6 +9,7 @@ toc: false
   <a href="/forecast">Forecast</a>
   <a href="/staffing">Bemanding</a>
   <a class="active" href="/schedule">Vagtplan</a>
+  <a href="/udfyld-vagtplan">Udfyld vagtplan</a>
 </nav>
 
 <div class="dashboard-heading">
@@ -27,8 +28,8 @@ toc: false
 <section id="schedule-detail" class="schedule-detail" aria-live="polite"></section>
 
 <section class="schedule-fill-panel" aria-labelledby="schedule-fill-title">
-  <div><div class="eyebrow">Udfyld vagtplan</div><h3 id="schedule-fill-title">Lav planen fra første tomme dag</h3><p id="schedule-fill-start"></p><p>Modulet finder den første dag med 0 planlagte timer og beregner derefter op til 12 uger med de aktive regler. Resultatet vises først som en forhåndsvisning.</p></div>
-  <button id="schedule-fill-button" type="button">Udfyld vagtplan</button>
+  <div><div class="eyebrow">Udfyld vagtplan</div><h3 id="schedule-fill-title">Lav planen fra første tomme dag</h3><p id="schedule-fill-start"></p><p>Modulet finder den første dag med 0 planlagte timer og beregner derefter op til 12 uger med de aktive regler. Den fulde forhåndsvisning viser hver uge, dag og konkret vagt.</p></div>
+  <button id="schedule-fill-button" type="button">Åbn fuld forhåndsvisning</button>
   <div id="schedule-fill-result" class="schedule-fill-result" aria-live="polite"></div>
 </section>
 
