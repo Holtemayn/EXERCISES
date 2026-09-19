@@ -1,5 +1,7 @@
 # CafeCaster-vol.4
 
+Den isolerede, syntetiske demo er dokumenteret i [docs/DEMO.md](docs/DEMO.md).
+
 CaféCaster v4 is an OnlinePOS data platform for sales ingestion and product-demand forecasting.
 
 ## Setup

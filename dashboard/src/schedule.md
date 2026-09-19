@@ -2,7 +2,7 @@
 toc: false
 ---
 
-# CafeCaster
+# GastroPilot AI
 
 <nav class="report-nav" aria-label="Rapporter">
   <a href="/">Salgsrapport</a>
@@ -12,6 +12,8 @@ toc: false
   <a href="/udfyld-vagtplan">Udfyld vagtplan</a>
 </nav>
 
+<aside class="demo-banner" role="note"><strong>DEMO</strong><span>Café Aurora, København · AI-BI til restauration · Syntetiske demo-data</span></aside>
+
 <div class="dashboard-heading">
   <div><div class="eyebrow">Optimal bemandingsplan</div><h2>Vagtplan</h2></div>
 </div>
@@ -19,7 +21,7 @@ toc: false
 <section class="schedule-intro">
   <div><h3>Planlæg efter det forventede timesalg</h3><p>Planen fordeler dagsforecastet efter de seneste 12 ugers POS-mønster for samme ugedag. Hver foreslået vagt er 6 eller 8 hele timer. Der er altid mindst to medarbejdere på arbejde, og planen foretrækker underbemanding frem for overbemanding.</p></div>
   <div class="schedule-controls" aria-label="Vagtplansindstillinger">
-    <div class="schedule-horizon"><button type="button" data-schedule-horizon="14" aria-pressed="true">14 dage · forecast og vejr</button><button type="button" data-schedule-horizon="84" aria-pressed="false">12 uger · langtidsplan</button></div>
+    <div class="schedule-horizon"><button type="button" data-schedule-horizon="14" aria-pressed="true">14 dage · forecast og vejr</button><button type="button" data-schedule-horizon="84" aria-pressed="false">12 uger · langtidsplan</button><button type="button" data-schedule-horizon="365" aria-pressed="false">12 måneder · syntetisk plan</button></div>
     <label>Omsætning pr. medarbejdertime <strong id="schedule-target-value"></strong><input id="schedule-target" type="range" min="400" max="1200" step="50"></label>
   </div>
 </section>
@@ -46,7 +48,7 @@ toc: false
     <div><dt>Maksimal overbemanding</dt><dd>Som udgangspunkt højst 20 % over timebehovet. Ved minimumsbemanding må én kort overlapstime bruges, når 6/8-timersreglen kræver det.</dd></div>
     <div><dt>Prioritering</dt><dd>Minimum 2 medarbejdere og vagtlængder på 6 eller 8 timer håndhæves først. Derefter straffes overbemanding 25 % hårdere end underbemanding.</dd></div>
     <div><dt>Kort plan</dt><dd>De første 14 dage bruger XGBoost-forecastet og den tilgængelige vejrudsigt.</dd></div>
-    <div><dt>Lang plan</dt><dd>Resten af de 12 uger bruger det konservative naive forecast baseret på 40-percentilen og sæsonens vækstloft.</dd></div>
+    <div><dt>Lang plan</dt><dd>Op til 12 måneder bruger det konservative syntetiske langtidsforecast baseret på sammenlignelige ugedage, sæsonkurven og sæsonens vækstloft.</dd></div>
     <div><dt>Planday-sammenligning</dt><dd>Kun bemandede vagter med start- og sluttid medregnes. Åbne vagter uden medarbejder udelades.</dd></div>
     <div><dt>Omkostning</dt><dd>Planday bruger registreret lønomkostning, mens forslaget bruger den gennemsnitlige historiske timepris.</dd></div>
     <div><dt>Medarbejderfordeling</dt><dd>Forslaget beregner antal og tider, men tildeler endnu ikke vagterne til konkrete medarbejdere.</dd></div>

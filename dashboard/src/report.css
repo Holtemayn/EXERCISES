@@ -409,6 +409,8 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
 .schedule-coverage > span { display: grid; grid-template-rows: auto 5rem auto; gap: 0.25rem; height: 7.5rem; text-align: center; color: var(--theme-foreground-muted); font-size: 0.65rem; }
 .schedule-coverage i { align-self: end; width: 100%; background: var(--theme-foreground-focus); border-radius: 0.2rem 0.2rem 0 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.demo-banner { display: flex; align-items: center; gap: 0.65rem; width: fit-content; margin: 0.8rem 0 1.1rem; padding: 0.45rem 0.7rem; border: 1px solid light-dark(oklch(0.78 0.06 85), oklch(0.55 0.06 85)); border-radius: 999px; background: light-dark(oklch(0.97 0.025 85), oklch(0.25 0.025 85)); color: var(--theme-foreground-muted); font-size: 0.74rem; line-height: 1.2; }
+.demo-banner strong { color: var(--theme-foreground); font-size: 0.68rem; letter-spacing: 0.11em; }
 
 @media (max-width: 760px) {
   .report-view-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
@@ -443,6 +445,7 @@ button.forecast-roster-day:hover { background: var(--theme-background-alt); }
   .selected-summary { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 420px) {
+  .demo-banner { align-items: flex-start; border-radius: 0.5rem; }
   .period-selector { display: grid; grid-template-columns: 1fr; }
   .year-control select { width: 100%; }
   .freshness { width: 100%; }

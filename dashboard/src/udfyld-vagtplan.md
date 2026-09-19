@@ -2,7 +2,7 @@
 toc: false
 ---
 
-# CafeCaster
+# GastroPilot AI
 
 <nav class="report-nav" aria-label="Rapporter">
   <a href="/">Salgsrapport</a>
@@ -11,6 +11,8 @@ toc: false
   <a href="/schedule">Vagtplan</a>
   <a class="active" href="/udfyld-vagtplan">Udfyld vagtplan</a>
 </nav>
+
+<aside class="demo-banner" role="note"><strong>DEMO</strong><span>Café Aurora, København · AI-BI til restauration · Syntetiske demo-data</span></aside>
 
 <div class="dashboard-heading">
   <div><div class="eyebrow">12 ugers forhåndsvisning</div><h2>Udfyld vagtplan</h2><p>Planen starter på den første dag med 0 planlagte timer og viser hver uge, dag og foreslået vagt.</p></div>

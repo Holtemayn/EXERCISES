@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, demo]
   pull_request:
   workflow_dispatch:
 
@@ -37,3 +37,39 @@ jobs:
           cp tests/fixtures/forecast.json artifacts/forecasting/latest-production-forecast.json
       - name: Build Observable dashboard
         run: npm --prefix dashboard run build
+
+  demo-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Install dependencies
+        run: |
+          python -m pip install -e '.[dev]'
+          npm --prefix dashboard ci
+      - name: Test demo guards and consistency
+        run: pytest -q tests/test_demo.py
+      - name: Generate and build synthetic demo
+        env:
+          DEMO_MODE: "true"
+          DEMO_AS_OF_DATE: "2026-09-15"
+          DEMO_FORWARD_DAYS: "400"
+          CAFECASTER_DB_PATH: ${{ github.workspace }}/data/demo-cafecaster.duckdb
+          CAFECASTER_FORECAST_PATH: ${{ github.workspace }}/data/demo-forecast.json
+          CAFECASTER_SCHEDULE_HORIZON_DAYS: "400"
+        run: |
+          python scripts/generate_demo_data.py
+          npm --prefix dashboard run build
+      - name: Scan built demo for production identifiers
+        run: >-
+          python scripts/assert_demo_build_safe.py dashboard/dist
+          --fingerprints tests/demo_forbidden_fingerprints.json

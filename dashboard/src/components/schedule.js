@@ -243,7 +243,8 @@ export function createSchedule(data) {
     naiveMaeContext.textContent = "Ingen sammenlignelige salgsdage i 2026 endnu";
   }
   function render() {
-    const days = horizon === "14" ? data.days.slice(0, 14) : data.days.slice(0, 84);
+    const visibleDays = Math.max(14, Number(horizon) || 14);
+    const days = data.days.slice(0, visibleDays);
     if (!days.some(day => day.date === selected)) selected = days[0].date;
     document.getElementById("schedule-calendar").innerHTML = horizon === "14"
       ? calendar(days, data, target, selected)

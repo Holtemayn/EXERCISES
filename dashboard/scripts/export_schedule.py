@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from calendar import monthrange
 import json
 import os
@@ -37,9 +37,12 @@ def percentile(values, quantile):
 forecast = json.loads(FORECAST_PATH.read_text(encoding="utf-8"))
 forecast_days = forecast.get("days", [])[:14]
 start_date = date.fromisoformat(forecast_days[0]["date"])
+horizon_days = max(168, min(730, int(os.getenv(
+    "CAFECASTER_SCHEDULE_HORIZON_DAYS", "168"
+))))
 # Keep enough data for both the visible 12-week plan and a new 12-week plan
 # beginning at the first day without any scheduled hours.
-end_date = start_date + timedelta(days=167)
+end_date = start_date + timedelta(days=horizon_days - 1)
 
 with duckdb.connect(str(DB_PATH), read_only=True) as connection:
     target_row = connection.execute("""
@@ -203,7 +206,7 @@ naive_2026_evaluation = {
 
 
 long_days = []
-for offset in range(168):
+for offset in range(horizon_days):
     value = start_date + timedelta(days=offset)
     key = value.isoformat()
     source = forecast_by_date.get(key)
